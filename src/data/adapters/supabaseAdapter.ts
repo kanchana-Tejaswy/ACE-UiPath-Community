@@ -336,12 +336,8 @@ export const supabaseAdapter: DataAdapter = {
         if (remote.length === 0) {
           return localDatabase.getLeadership();
         }
-        const local = localDatabase.getLeadership();
-        const remoteIds = new Set(remote.map((m) => m.id));
-        const preservedLocal = local.filter((l) => !remoteIds.has(l.id));
-        const merged = [...remote, ...preservedLocal];
-        localDatabase.saveLeadership(merged);
-        return merged;
+        localDatabase.saveLeadership(remote);
+        return remote;
       }
     } catch (e) {
       console.warn('Supabase getLeadership fallback to local:', e);

@@ -32,6 +32,7 @@ import { activeAdapter } from './adapters';
 import { uploadArticleCoverImage } from '../lib/supabase/services';
 import { hasPermission, isValidDraftStatusTransition, normalizeRole } from '../lib/security';
 import { authService } from '../lib/auth/authService';
+import { supabase } from '../lib/supabase/client';
 
 const DB_CHANGE_EVENT = 'ace_uipath_db_update';
 
@@ -166,15 +167,14 @@ export function useCommunityStore() {
             }
           }
           if (remoteLeadership !== null && Array.isArray(remoteLeadership)) {
-            const localLeadership = localDatabase.getLeadership();
             if (remoteLeadership.length > 0) {
-              const remoteIds = new Set(remoteLeadership.map((l) => l.id));
-              const uniqueLocal = localLeadership.filter((ll) => !remoteIds.has(ll.id));
-              const merged = [...remoteLeadership, ...uniqueLocal];
-              setLeadership(merged);
-              localDatabase.saveLeadership(merged);
-            } else if (localLeadership.length > 0) {
-              setLeadership(localLeadership);
+              setLeadership(remoteLeadership);
+              localDatabase.saveLeadership(remoteLeadership);
+            } else {
+              const localLeadership = localDatabase.getLeadership();
+              if (localLeadership.length > 0) {
+                setLeadership(localLeadership);
+              }
             }
           }
           if (remoteDrafts !== null && Array.isArray(remoteDrafts)) {
@@ -1040,11 +1040,33 @@ export function useCommunityStore() {
   };
 
   const saveLeadership = async (member: LeadershipMember): Promise<{ success: boolean; error?: string }> => {
-    if (!currentUser || !hasPermission(currentUser.role, 'Admin')) {
-      const msg = 'Access Restricted: Administrator role required to manage team leadership.';
-      alert(msg);
-      return { success: false, error: msg };
+    const isCloud = activeAdapter.isCloudConnected();
+    let actorName = currentUser?.name || 'System';
+
+    if (isCloud) {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.user) {
+        return {
+          success: false,
+          error: 'Authentication Required: Please sign in with an authorized Admin or Core Team account to save leadership profiles.'
+        };
+      }
+      const authUser = await authService.getCurrentUser();
+      if (!authUser || !hasPermission(authUser.role, 'CORE_TEAM')) {
+        return {
+          success: false,
+          error: 'Access Restricted: Core Team or Administrator role required to manage team leadership.'
+        };
+      }
+      actorName = authUser.name || actorName;
+    } else {
+      if (!currentUser || !hasPermission(currentUser.role, 'CORE_TEAM')) {
+        const msg = 'Access Restricted: Core Team or Administrator role required to manage team leadership.';
+        alert(msg);
+        return { success: false, error: msg };
+      }
     }
+
     try {
       const all = localDatabase.getLeadership();
       const idx = all.findIndex((m) => m.id === member.id);
@@ -1055,20 +1077,22 @@ export function useCommunityStore() {
       } else {
         updated = [...all, member];
       }
+
+      if (isCloud) {
+        await activeAdapter.saveLeadership(member);
+      } else {
+        localDatabase.saveLeadership(updated);
+      }
+
       setLeadership(updated);
-      localDatabase.saveLeadership(updated);
       localDatabase.addAuditLog({
         action: 'ADMIN_SAVED_LEADERSHIP',
         entityType: 'LEADERSHIP',
         entityId: member.id,
         description: `Saved leadership member "${member.name}" (${member.roleTitle})`,
-        performedBy: currentUser.name
+        performedBy: actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.saveLeadership(member);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -1078,29 +1102,53 @@ export function useCommunityStore() {
   };
 
   const deleteLeadership = async (id: string): Promise<{ success: boolean; error?: string }> => {
-    if (!currentUser || !hasPermission(currentUser.role, 'Admin')) {
-      const msg = 'Access Restricted: Administrator role required to manage team leadership.';
-      alert(msg);
-      return { success: false, error: msg };
+    const isCloud = activeAdapter.isCloudConnected();
+    let actorName = currentUser?.name || 'System';
+
+    if (isCloud) {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.user) {
+        return {
+          success: false,
+          error: 'Authentication Required: Please sign in with an authorized Admin or Core Team account to delete leadership profiles.'
+        };
+      }
+      const authUser = await authService.getCurrentUser();
+      if (!authUser || !hasPermission(authUser.role, 'CORE_TEAM')) {
+        return {
+          success: false,
+          error: 'Access Restricted: Core Team or Administrator role required to manage team leadership.'
+        };
+      }
+      actorName = authUser.name || actorName;
+    } else {
+      if (!currentUser || !hasPermission(currentUser.role, 'CORE_TEAM')) {
+        const msg = 'Access Restricted: Administrator or Core Team role required to manage team leadership.';
+        alert(msg);
+        return { success: false, error: msg };
+      }
     }
+
     try {
       const all = localDatabase.getLeadership();
       const target = all.find((m) => m.id === id);
       const updated = all.filter((m) => m.id !== id);
+
+      if (isCloud) {
+        await activeAdapter.deleteLeadership(id);
+      } else {
+        localDatabase.saveLeadership(updated);
+      }
+
       setLeadership(updated);
-      localDatabase.saveLeadership(updated);
       localDatabase.addAuditLog({
         action: 'ADMIN_DELETED_LEADERSHIP',
         entityType: 'LEADERSHIP',
         entityId: id,
         description: `Deleted leadership member "${target?.name || id}"`,
-        performedBy: currentUser.name
+        performedBy: actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.deleteLeadership(id);
-      }
 
       return { success: true };
     } catch (err: any) {

@@ -19,6 +19,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Activity, LearningPath, ProjectShowcase, Challenge, SiteSettings, User, Article } from '../types';
+import { AchievementsGallery } from '../components/AchievementsGallery';
 
 interface Props {
   activities: Activity[];
@@ -324,7 +325,7 @@ export const HomePage: React.FC<Props> = ({
                   WebkitBackdropFilter: 'blur(16px)',
                   boxShadow: '0 20px 45px rgba(0, 0, 0, 0.55)',
                   display: 'grid',
-                  gridTemplateColumns: featuredActivity.bannerImage ? 'minmax(280px, 420px) minmax(0, 1fr)' : '1fr',
+                  gridTemplateColumns: featuredActivity.bannerImage ? 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' : '1fr',
                   gap: 'clamp(1.5rem, 3vw, 2.5rem)',
                   alignItems: 'center'
                 }}
@@ -771,7 +772,7 @@ export const HomePage: React.FC<Props> = ({
 
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
             gap: '1.5rem'
           }}>
             {featuredProjects.map((project) => (
@@ -887,7 +888,7 @@ export const HomePage: React.FC<Props> = ({
                 overflow: 'hidden',
                 cursor: 'pointer',
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
                 boxShadow: '0 16px 36px rgba(0, 0, 0, 0.45)',
                 backdropFilter: 'blur(14px)',
                 WebkitBackdropFilter: 'blur(14px)'
@@ -946,8 +947,8 @@ export const HomePage: React.FC<Props> = ({
         <div className="container">
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '3rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+            gap: 'clamp(1.75rem, 4vw, 3rem)',
             alignItems: 'center'
           }}>
             <div>
@@ -1005,6 +1006,13 @@ export const HomePage: React.FC<Props> = ({
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 6B. ACHIEVEMENTS & RECOGNITIONS GALLERY */}
+      <section className="section-divider">
+        <div className="container">
+          <AchievementsGallery compact />
         </div>
       </section>
 

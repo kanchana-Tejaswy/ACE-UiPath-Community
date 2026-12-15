@@ -292,13 +292,13 @@ export function mapLeadershipRowToEntity(row: DatabaseLeadershipRow): Leadership
     rosterCategories: categories as any,
     academicYear: row.academic_year,
     avatarUrl: row.avatar_url,
-    startYear: row.start_year || derivedStart,
-    endYear: row.end_year || (derivedEnd === 'Present' ? undefined : derivedEnd),
+    startYear: row.start_year ?? derivedStart,
+    endYear: row.end_year ?? (derivedEnd === 'Present' ? undefined : derivedEnd),
     isActive: row.is_active !== undefined ? row.is_active : !isAlumniCategory,
-    department: row.department,
-    linkedinUrl: row.linkedin_url,
-    githubUrl: row.github_url,
-    uipathProfileUrl: row.uipath_profile_url,
+    department: row.department ?? undefined,
+    linkedinUrl: row.linkedin_url ?? undefined,
+    githubUrl: row.github_url ?? undefined,
+    uipathProfileUrl: row.uipath_profile_url ?? undefined,
     bio: row.bio,
     contributions: row.contributions || [],
     orderIndex: row.order_index
@@ -315,6 +315,12 @@ export function mapLeadershipEntityToRow(lead: LeadershipMember): DatabaseLeader
     ? lead.rosterCategories
     : [lead.category || 'Core Team Member'];
 
+  const toNullable = (val?: string | number | null): string | null => {
+    if (val === undefined || val === null) return null;
+    const trimmed = String(val).trim();
+    return trimmed.length > 0 ? trimmed : null;
+  };
+
   return {
     id: lead.id,
     name: lead.name || 'Team Member',
@@ -322,14 +328,14 @@ export function mapLeadershipEntityToRow(lead: LeadershipMember): DatabaseLeader
     category: String(categories[0] || lead.category || 'Core Team Member'),
     roster_categories: categories.map(String),
     academic_year: computedTenure,
-    avatar_url: lead.avatarUrl,
-    start_year: lead.startYear !== undefined ? String(lead.startYear) : undefined,
-    end_year: lead.endYear !== undefined ? String(lead.endYear) : undefined,
+    avatar_url: lead.avatarUrl ?? '',
+    start_year: toNullable(lead.startYear),
+    end_year: lead.isActive !== false ? null : toNullable(lead.endYear),
     is_active: lead.isActive !== false,
-    department: lead.department,
-    linkedin_url: lead.linkedinUrl,
-    github_url: lead.githubUrl,
-    uipath_profile_url: lead.uipathProfileUrl,
+    department: toNullable(lead.department),
+    linkedin_url: toNullable(lead.linkedinUrl),
+    github_url: toNullable(lead.githubUrl),
+    uipath_profile_url: toNullable(lead.uipathProfileUrl),
     bio: lead.bio || '',
     contributions: Array.isArray(lead.contributions)
       ? lead.contributions.filter(Boolean).map(String)

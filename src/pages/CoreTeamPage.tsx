@@ -409,7 +409,7 @@ export const CoreTeamPage: React.FC<Props> = ({
               ))}
             </div>
 
-            <div style={{ position: 'relative', minWidth: '220px' }}>
+            <div style={{ position: 'relative', minWidth: 'min(100%, 220px)' }}>
               <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input
                 type="text"

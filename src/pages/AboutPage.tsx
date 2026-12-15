@@ -22,6 +22,7 @@ import {
   getMemberInitials, 
   isMemberActive 
 } from '../utils/rosterBadges';
+import { AchievementsGallery } from '../components/AchievementsGallery';
 
 interface Props {
   leadership: LeadershipMember[];
@@ -212,6 +213,9 @@ export const AboutPage: React.FC<Props> = ({ leadership, settings, onNavigate })
           </div>
         </div>
       </div>
+
+      {/* Achievements & Recognitions Gallery */}
+      <AchievementsGallery />
 
       {/* Leadership Directory */}
       <div style={{ marginBottom: '4rem' }}>

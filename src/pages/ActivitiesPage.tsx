@@ -654,17 +654,15 @@ export const ActivitiesPage: React.FC<Props> = ({
           )}
         </div>
       </div>
-    </div>
 
-      {/* Results Count Bar & Reset Action */ }
+      {/* Results Count Bar & Reset Action */}
   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
     <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
       Showing <strong style={{ color: 'var(--text-primary)' }}>{filteredActivities.length}</strong> recorded community {filteredActivities.length === 1 ? 'activity' : 'activities'}
     </div>
-    {(selectedYear !== 'ALL' || selectedCategory !== 'ALL' || selectedMode !== 'ALL' || searchQuery.trim() !== '') && (
+    {(selectedCategory !== 'ALL' || selectedMode !== 'ALL' || searchQuery.trim() !== '') && (
       <button
         onClick={() => {
-          setSelectedYear('ALL');
           setSelectedCategory('ALL');
           setSelectedMode('ALL');
           setSearchQuery('');
@@ -688,7 +686,6 @@ export const ActivitiesPage: React.FC<Props> = ({
         </p>
         <button
           onClick={() => {
-            setSelectedYear('ALL');
             setSelectedCategory('ALL');
             setSelectedMode('ALL');
             setSearchQuery('');
