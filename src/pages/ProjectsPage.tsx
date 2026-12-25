@@ -278,12 +278,14 @@ export const ProjectsPage: React.FC<Props> = ({
         {filteredProjects.map((proj) => (
           <div
             key={proj.id}
-            className="glass-card"
+            onClick={() => onNavigate ? onNavigate('projects', proj.slug || proj.id) : setActiveProject(proj)}
+            className="glass-card interactive-card"
             style={{
               padding: '1.75rem',
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: 'space-between'
+              justifyContent: 'space-between',
+              cursor: 'pointer'
             }}
           >
             <div>
@@ -346,30 +348,6 @@ export const ProjectsPage: React.FC<Props> = ({
             }}>
               <div style={{ fontSize: '0.775rem', color: 'var(--text-muted)' }}>
                 By <strong style={{ color: 'var(--text-primary)' }}>{proj.authorName}</strong>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <button
-                  onClick={() => handleUpvote(proj.id)}
-                  className="btn btn-secondary btn-sm"
-                  style={{
-                    padding: '0.35rem 0.65rem',
-                    gap: '0.3rem',
-                    background: upvotedIds.has(proj.id) ? 'var(--uipath-orange-subtle)' : undefined,
-                    color: upvotedIds.has(proj.id) ? 'var(--uipath-orange)' : undefined,
-                    borderColor: upvotedIds.has(proj.id) ? 'var(--border-glow)' : undefined
-                  }}
-                  title="Upvote this bot"
-                >
-                  <ThumbsUp size={13} fill={upvotedIds.has(proj.id) ? 'var(--uipath-orange)' : 'none'} /> {proj.upvotes}
-                </button>
-                <button
-                  onClick={() => onNavigate ? onNavigate('projects', proj.slug || proj.id) : setActiveProject(proj)}
-                  className="btn btn-outline btn-sm"
-                  style={{ padding: '0.35rem 0.65rem' }}
-                >
-                  Inspect Bot
-                </button>
               </div>
             </div>
           </div>
