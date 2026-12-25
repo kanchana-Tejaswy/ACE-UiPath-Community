@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { formatEventSchedule, getEventStatusBadgeStyle } from '../utils/eventLifecycle';
 import { 
   Calendar, 
   Clock, 
@@ -62,6 +63,12 @@ export const ActivityDetailPage: React.FC<Props> = ({
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editorInitialTab, setEditorInitialTab] = useState<'overview' | 'media' | 'speakers' | 'agenda' | 'vault'>('overview');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -71,6 +78,7 @@ export const ActivityDetailPage: React.FC<Props> = ({
   const isEditor = Boolean(currentUser && hasPermission(currentUser.role, 'CORE_TEAM'));
 
   const activity = activities.find((a) => a.slug === slug || a.id === slug);
+  const schedule = activity ? formatEventSchedule(activity, nowMs) : null;
 
   if (!activity) {
     return (
@@ -210,9 +218,21 @@ export const ActivityDetailPage: React.FC<Props> = ({
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.25rem' }}>
               <span className="badge badge-orange">{activity.category}</span>
               <span className="badge badge-neutral">{activity.eventType} Mode</span>
-              <span className={`badge ${activity.status === 'Upcoming' ? 'badge-green' : 'badge-slate'}`}>
-                {activity.status}
-              </span>
+              {schedule && (
+                <span
+                  className="badge"
+                  style={{
+                    ...getEventStatusBadgeStyle(schedule.label),
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem'
+                  }}
+                >
+                  {schedule.label === 'ONGOING' && <span className="status-dot-pulse" />}
+                  {schedule.label}
+                </span>
+              )}
               {activity.recordingUrl && (
                 <span className="badge" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#EF4444', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                   <Youtube size={12} /> Recording Available
@@ -254,7 +274,7 @@ export const ActivityDetailPage: React.FC<Props> = ({
                 </div>
                 <div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Session Date</div>
-                  <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{activity.date}</div>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{schedule ? schedule.dateDisplay : activity.date}</div>
                 </div>
               </div>
 
@@ -263,8 +283,12 @@ export const ActivityDetailPage: React.FC<Props> = ({
                   <Clock size={18} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Session Time</div>
-                  <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{activity.timeStart} - {activity.timeEnd}</div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                    Session Time ({schedule ? schedule.timezoneDisplay : 'IST'})
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>
+                    {schedule ? schedule.timeDisplay : `${activity.timeStart} - ${activity.timeEnd}`}
+                  </div>
                 </div>
               </div>
 

@@ -45,6 +45,7 @@ import {
   Filter
 } from 'lucide-react';
 import { DEFAULT_ACTIVITY_CATEGORIES, DEFAULT_ACTIVITY_YEARS, DEFAULT_ACTIVITY_MODES } from '../data/initialData';
+import { deriveEventAnnouncements } from '../utils/announcementsSync';
 import { isSupabaseConfigured } from '../lib/supabase/client';
 import { migrateLocalToSupabase, MigrationReport } from '../lib/supabase/migration';
 
@@ -82,6 +83,7 @@ import { uploadMemberAvatarImage } from '../lib/supabase/services';
 
 import { UserManagementSection } from '../components/UserManagementSection';
 import { AdminAnalyticsSection } from '../components/AdminAnalyticsSection';
+import { CommunityImpactSection } from '../components/CommunityImpactSection';
 import { EventEditorModal } from '../components/EventEditorModal';
 import { ProjectEditorModal } from '../components/ProjectEditorModal';
 import { ChallengeEditorModal } from '../components/ChallengeEditorModal';
@@ -177,7 +179,7 @@ export const AdminPage: React.FC<Props> = ({
   articles = []
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'homepage' | 'about' | 'statistics' | 'events' | 'projects' | 'learning' | 'blogs' | 'hackathons' | 'resources' | 'timeline' | 'team' | 'announcements' | 'review_queue' | 'users' | 'analytics' | 'backup'
+    'homepage' | 'about' | 'impact' | 'statistics' | 'events' | 'projects' | 'learning' | 'blogs' | 'hackathons' | 'resources' | 'timeline' | 'team' | 'announcements' | 'review_queue' | 'users' | 'analytics' | 'backup'
   >('homepage');
 
   const [articleFilter, setArticleFilter] = useState<'ALL' | 'PUBLISHED' | 'SCHEDULED' | 'DRAFT'>('ALL');
@@ -1004,6 +1006,7 @@ export const AdminPage: React.FC<Props> = ({
           {[
             { id: 'homepage', label: 'Homepage Content', icon: LayoutDashboard },
             { id: 'about', label: 'About & Story Page', icon: Sparkles },
+            { id: 'impact', label: 'Community Impact', icon: Award },
             { id: 'statistics', label: `Statistics (${currentStatistics.length})`, icon: BarChart3 },
             { id: 'events', label: `Events & Meetups (${activities.length})`, icon: Calendar },
             { id: 'projects', label: `Student Projects (${projects.length})`, icon: Trophy },
@@ -1767,6 +1770,25 @@ export const AdminPage: React.FC<Props> = ({
                 </div>
               </form>
             </div>
+          )}
+
+          {/* TAB 2A: COMMUNITY IMPACT MANAGEMENT */}
+          {activeTab === 'impact' && (
+            <CommunityImpactSection
+              activities={activities}
+              projects={projects}
+              users={users}
+              articles={articles}
+              settings={settings}
+              currentUser={currentUser}
+              onOpenProjectsTab={() => setActiveTab('projects')}
+              onEditProject={(proj) => handleOpenProjectModal(proj)}
+              onUpdateSettings={onUpdateSettings}
+              onSaveArticle={onSaveArticle}
+              onDeleteArticle={onDeleteArticle}
+              onNavigate={onNavigate}
+              showToast={showToast}
+            />
           )}
 
           {/* TAB 2: COMMUNITY STATISTICS CMS */}
@@ -3003,17 +3025,79 @@ export const AdminPage: React.FC<Props> = ({
                 <div>
                   <h2 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Marquee & Top Announcements</h2>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Create broadcast announcements that appear on the public banner bar.
+                    Upcoming and ongoing events automatically appear here and expire when completed. Manual announcements are preserved below.
                   </p>
                 </div>
                 <button
                   onClick={() => handleOpenAnnouncementModal()}
                   className="btn btn-primary btn-sm"
                 >
-                  <Plus size={14} /> New Announcement
+                  <Plus size={14} /> New Manual Announcement
                 </button>
               </div>
 
+              {/* Auto-Synced Event Announcements */}
+              {(() => {
+                const autoEventAnns = deriveEventAnnouncements(activities);
+                return (
+                  <div style={{ marginBottom: '1.75rem' }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.75rem' }}>
+                      Auto-Synced from Active / Upcoming Events ({autoEventAnns.length})
+                    </div>
+                    {autoEventAnns.length === 0 ? (
+                      <div style={{ padding: '1.1rem', background: 'var(--bg-primary)', border: '1px dashed var(--border-subtle)', borderRadius: 'var(--radius-md)', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                        No upcoming or ongoing events right now. Completed events are automatically removed from active announcements while remaining in the Activities timeline.
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                        {autoEventAnns.map((evAnn) => {
+                          const linkedAct = activities.find((a) => a.id === evAnn.activityId);
+                          return (
+                            <div
+                              key={evAnn.id}
+                              style={{
+                                background: 'var(--bg-primary)',
+                                border: '1px solid rgba(250, 70, 22, 0.25)',
+                                borderRadius: 'var(--radius-md)',
+                                padding: '1rem 1.25rem',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: '0.75rem'
+                              }}
+                            >
+                              <div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
+                                  <span className={`badge ${evAnn.statusLabel === 'ONGOING' ? 'badge-green' : 'badge-orange'}`}>
+                                    {evAnn.statusLabel}
+                                  </span>
+                                  <span className="badge badge-slate" style={{ fontSize: '0.68rem' }}>Auto-Synced Event</span>
+                                  <strong style={{ fontSize: '1rem', color: 'var(--text-primary)' }}>{evAnn.title}</strong>
+                                </div>
+                                <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>{evAnn.message}</p>
+                              </div>
+                              {linkedAct && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenActivityModal(linkedAct)}
+                                  className="btn btn-secondary btn-sm"
+                                >
+                                  <Edit3 size={14} /> Edit Event
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.75rem' }}>
+                Manual Announcements ({currentAnnouncements.length})
+              </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 {currentAnnouncements.map((ann) => (
                   <div

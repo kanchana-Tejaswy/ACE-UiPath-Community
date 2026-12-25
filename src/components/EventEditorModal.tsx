@@ -43,6 +43,15 @@ import { TechnicalMarkdownRenderer } from './TechnicalMarkdownRenderer';
 import { DEFAULT_ACTIVITY_CATEGORIES, DEFAULT_ACTIVITY_YEARS } from '../data/initialData';
 import { localDatabase } from '../data/local/localDatabase';
 import { settingsRepository } from '../data/repositories/settingsRepository';
+import {
+  DEFAULT_EVENT_TIMEZONE,
+  EVENT_TIMEZONE_OPTIONS,
+  computeEventStatus,
+  validateEventSchedule,
+  toInputTime24,
+  formatTimeAmPm,
+  getEventStatusBadgeStyle
+} from '../utils/eventLifecycle';
 
 interface Props {
   isOpen: boolean;
@@ -429,9 +438,31 @@ export const EventEditorModal: React.FC<Props> = ({
       return;
     }
     if (!formData.date) {
-      alert('Event date is required');
+      alert('Start date is required');
       return;
     }
+
+    const tz = formData.timezone || DEFAULT_EVENT_TIMEZONE;
+    const endDate = formData.endDate || formData.date;
+    const scheduleCheck = validateEventSchedule(
+      formData.date,
+      formData.timeStart,
+      endDate,
+      formData.timeEnd,
+      tz
+    );
+    if (!scheduleCheck.valid) {
+      alert(scheduleCheck.error || 'End date and time must be later than start date and time.');
+      return;
+    }
+
+    const computedLifecycle = computeEventStatus({
+      date: formData.date,
+      endDate,
+      timeStart: formData.timeStart,
+      timeEnd: formData.timeEnd,
+      timezone: tz
+    });
 
     const derivedYear = formData.year || (formData.date ? formData.date.split('-')[0] : '2027');
     if (derivedYear && /^\d{4}$/.test(derivedYear) && !yearsList.includes(derivedYear)) {
@@ -446,6 +477,11 @@ export const EventEditorModal: React.FC<Props> = ({
     }
     const activityToSave: Activity = {
       ...formData,
+      endDate,
+      timezone: tz,
+      timeStart: formatTimeAmPm(formData.timeStart) || formData.timeStart,
+      timeEnd: formatTimeAmPm(formData.timeEnd) || formData.timeEnd,
+      status: computedLifecycle.status,
       year: derivedYear,
       isFeatured,
       slug: formData.slug || formData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
@@ -467,6 +503,8 @@ export const EventEditorModal: React.FC<Props> = ({
       const derivedYear = activity.year || (activity.date ? activity.date.split('-')[0] : '2026');
       setFormData({
         ...activity,
+        endDate: activity.endDate || activity.date,
+        timezone: activity.timezone || DEFAULT_EVENT_TIMEZONE,
         year: derivedYear,
         speakers: activity.speakers && activity.speakers.length > 0 
           ? activity.speakers 
@@ -645,19 +683,37 @@ export const EventEditorModal: React.FC<Props> = ({
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                    Status
+                    Status (Automatic)
                   </label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => updateField('status', e.target.value as ActivityStatus)}
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-orange-500 transition-all cursor-pointer font-medium"
-                  >
-                    <option value="Upcoming">Upcoming</option>
-                    <option value="Ongoing">Ongoing / In Progress</option>
-                    <option value="Completed">Completed</option>
-                    <option value="Archived">Archived</option>
-                    <option value="Draft">Draft</option>
-                  </select>
+                  {(() => {
+                    const previewLifecycle = computeEventStatus({
+                      date: formData.date,
+                      endDate: formData.endDate || formData.date,
+                      timeStart: formData.timeStart,
+                      timeEnd: formData.timeEnd,
+                      timezone: formData.timezone || DEFAULT_EVENT_TIMEZONE
+                    });
+                    const badgeStyle = getEventStatusBadgeStyle(previewLifecycle.label);
+                    return (
+                      <div
+                        className="w-full bg-neutral-900/70 border border-neutral-800 rounded-xl px-3 py-2 text-sm flex items-center justify-between"
+                        title="Automatically derived from start/end date, time, and timezone"
+                      >
+                        <span
+                          style={{
+                            ...badgeStyle,
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            padding: '0.2rem 0.6rem',
+                            borderRadius: '999px'
+                          }}
+                        >
+                          {previewLifecycle.label}
+                        </span>
+                        <span className="text-[11px] text-neutral-500">Auto</span>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -771,45 +827,84 @@ export const EventEditorModal: React.FC<Props> = ({
                   </select>
                 </div>
 
-                {/* Date Picker */}
+                {/* Start Date Picker */}
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                    Date (YYYY-MM-DD) <span className="text-[#FA4616]">*</span>
+                    Start Date <span className="text-[#FA4616]">*</span>
                   </label>
                   <input
                     type="date"
                     required
                     value={formData.date}
-                    onChange={(e) => handleDateChange(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      handleDateChange(val);
+                      if (!formData.endDate || formData.endDate < val) {
+                        updateField('endDate', val);
+                      }
+                    }}
                     className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-orange-500 transition-all font-medium"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                    Start Time
+                    Start Time <span className="text-[#FA4616]">*</span>
                   </label>
                   <input
-                    type="text"
-                    value={formData.timeStart}
-                    onChange={(e) => updateField('timeStart', e.target.value)}
-                    placeholder="10:00 AM"
+                    type="time"
+                    required
+                    value={toInputTime24(formData.timeStart)}
+                    onChange={(e) => updateField('timeStart', formatTimeAmPm(e.target.value) || e.target.value)}
                     className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-orange-500 transition-all"
+                  />
+                </div>
+
+                {/* End Date Picker */}
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
+                    End Date <span className="text-[#FA4616]">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={formData.date}
+                    value={formData.endDate || formData.date}
+                    onChange={(e) => updateField('endDate', e.target.value)}
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-orange-500 transition-all font-medium"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                    End Time
+                    End Time <span className="text-[#FA4616]">*</span>
                   </label>
                   <input
-                    type="text"
-                    value={formData.timeEnd}
-                    onChange={(e) => updateField('timeEnd', e.target.value)}
-                    placeholder="01:00 PM"
+                    type="time"
+                    required
+                    value={toInputTime24(formData.timeEnd)}
+                    onChange={(e) => updateField('timeEnd', formatTimeAmPm(e.target.value) || e.target.value)}
                     className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-orange-500 transition-all"
                   />
                 </div>
+              </div>
+
+              {/* Time Zone Selector */}
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
+                  Time Zone
+                </label>
+                <select
+                  value={formData.timezone || DEFAULT_EVENT_TIMEZONE}
+                  onChange={(e) => updateField('timezone', e.target.value)}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-orange-500 transition-all cursor-pointer"
+                >
+                  {EVENT_TIMEZONE_OPTIONS.map((tz) => (
+                    <option key={tz.value} value={tz.value}>
+                      {tz.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Inline Add Year Form */}

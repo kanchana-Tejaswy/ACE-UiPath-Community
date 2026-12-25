@@ -125,8 +125,8 @@ export const LearnPage: React.FC<Props> = ({
     const previousModule = moduleIndex > 0 ? sortedModules[moduleIndex - 1] : undefined;
     const nextModule = moduleIndex < sortedModules.length - 1 ? sortedModules[moduleIndex + 1] : undefined;
 
-    // Official course link (module-specific or fallback to course)
-    const officialUrl = activeModule.officialAcademyUrl || activeModule.officialResourceUrl || activeCourse.officialAcademyUrl;
+    // Official course link (strictly module-specific verified URL; do not fabricate)
+    const officialUrl = activeModule.officialAcademyUrl || activeModule.officialResourceUrl;
     const youtubeUrl = activeModule.youtubeUrl || activeModule.videoUrl;
     const moduleDescription = activeModule.description || activeModule.summary || activeModule.contentMd;
 
@@ -175,7 +175,7 @@ export const LearnPage: React.FC<Props> = ({
                   Module {moduleNumber} of {String(sortedModules.length).padStart(2, '0')}
                 </span>
 
-                {activeModule.durationMinutes && (
+                {activeModule.durationMinutes > 0 && (
                   <span className="badge badge-neutral" style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                     <Clock size={12} /> {activeModule.durationMinutes} mins
                   </span>
@@ -212,7 +212,7 @@ export const LearnPage: React.FC<Props> = ({
         </div>
 
         {/* 1. MODULE DESCRIPTION (About this module) */}
-        {moduleDescription && (
+        {moduleDescription ? (
           <div
             style={{
               background: 'var(--bg-secondary, #131722)',
@@ -231,6 +231,23 @@ export const LearnPage: React.FC<Props> = ({
             </div>
 
             <TechnicalMarkdownRenderer content={moduleDescription} />
+          </div>
+        ) : null}
+
+        {/* Honest Source-Availability Notice when description or official URL is missing */}
+        {(!moduleDescription || !officialUrl) && (
+          <div
+            className="alert-banner alert-warning"
+            style={{ marginBottom: '1.75rem', alignItems: 'flex-start', flexDirection: 'column', gap: '0.35rem' }}
+          >
+            <strong style={{ fontSize: '0.85rem' }}>Pending Full Details</strong>
+            <span style={{ fontSize: '0.825rem', lineHeight: 1.5 }}>
+              {!moduleDescription && !officialUrl
+                ? 'Module description, agenda, learning outcomes, duration, and official UiPath Academy course URL are not yet available in the verified source dataset.'
+                : !moduleDescription
+                  ? 'Module description, agenda, and learning outcomes are not yet available in the verified source dataset.'
+                  : 'Official UiPath Academy course URL is not yet verified for this module.'}
+            </span>
           </div>
         )}
 

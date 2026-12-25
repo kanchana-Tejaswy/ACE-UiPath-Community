@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { formatEventSchedule, getEventStatusBadgeStyle } from '../utils/eventLifecycle';
 import {
   Calendar,
   MapPin,
@@ -53,6 +54,12 @@ export const ActivitiesPage: React.FC<Props> = ({
   const [selectedMode, setSelectedMode] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<'timeline' | 'grid'>('grid');
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Filter Management State
   const [isFilterManagerOpen, setIsFilterManagerOpen] = useState(false);
@@ -698,16 +705,28 @@ export const ActivitiesPage: React.FC<Props> = ({
     ) : viewMode === 'timeline' ? (
       /* TIMELINE VIEW */
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-        {filteredActivities.map((act) => (
+        {filteredActivities.map((act) => {
+          const schedule = formatEventSchedule(act, nowMs);
+          const badgeStyle = getEventStatusBadgeStyle(schedule.label);
+          return (
           <div key={act.id} className="glass-card" style={{ padding: '1.75rem', position: 'relative' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', marginBottom: '1rem' }}>
               <div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem', alignItems: 'center' }}>
                   <span className="badge badge-orange">{act.category}</span>
                   <span className="badge badge-neutral">{act.eventType}</span>
-                  <span className={`badge ${act.status === 'Upcoming' ? 'badge-green' : 'badge-slate'}`}>
-                    {act.status === 'Upcoming' && <span className="status-dot-pulse" style={{ marginRight: '0.2rem' }} />}
-                    {act.status}
+                  <span
+                    className="badge"
+                    style={{
+                      ...badgeStyle,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                      fontWeight: 700
+                    }}
+                  >
+                    {schedule.label === 'ONGOING' && <span className="status-dot-pulse" style={{ marginRight: '0.1rem' }} />}
+                    {schedule.label}
                   </span>
                   {act.id === featuredActivityId && (
                     <span className="badge badge-orange" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -748,7 +767,12 @@ export const ActivitiesPage: React.FC<Props> = ({
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Calendar size={13} style={{ color: 'var(--uipath-orange)' }} />
-                    <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{act.date}</span>
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{schedule.dateDisplay}</span>
+                  </div>
+                  <span style={{ opacity: 0.3 }}>|</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Clock size={13} style={{ color: 'var(--uipath-orange)' }} />
+                    <span>{schedule.timeDisplay} ({schedule.timezoneDisplay})</span>
                   </div>
                   <span style={{ opacity: 0.3 }}>|</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -840,12 +864,16 @@ export const ActivitiesPage: React.FC<Props> = ({
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     ) : (
     /* GRID VIEW */
     <div className="grid-responsive-3" style={{ alignItems: 'start' }}>
-      {filteredActivities.map((act) => (
+      {filteredActivities.map((act) => {
+        const schedule = formatEventSchedule(act, nowMs);
+        const badgeStyle = getEventStatusBadgeStyle(schedule.label);
+        return (
         <div
           key={act.id}
           className="glass-card hover-glow"
@@ -930,9 +958,19 @@ export const ActivitiesPage: React.FC<Props> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.65rem' }}>
                 <span className="badge badge-orange" style={{ fontSize: '0.7rem' }}>{act.category}</span>
                 <span className="badge badge-neutral" style={{ fontSize: '0.7rem' }}>{act.eventType}</span>
-                <span className={`badge ${act.status === 'Upcoming' ? 'badge-green' : 'badge-slate'}`} style={{ fontSize: '0.7rem' }}>
-                  {act.status === 'Upcoming' && <span className="status-dot-pulse" style={{ marginRight: '0.2rem' }} />}
-                  {act.status}
+                <span
+                  className="badge"
+                  style={{
+                    ...badgeStyle,
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.25rem'
+                  }}
+                >
+                  {schedule.label === 'ONGOING' && <span className="status-dot-pulse" />}
+                  {schedule.label}
                 </span>
                 {act.id === featuredActivityId && (
                   <span className="badge badge-orange" style={{ fontSize: '0.65rem', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
@@ -941,9 +979,12 @@ export const ActivitiesPage: React.FC<Props> = ({
                 )}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
                 <Calendar size={12} style={{ color: 'var(--uipath-orange)' }} />
-                <span>{act.date}</span>
+                <span>{schedule.dateDisplay}</span>
+                <span>•</span>
+                <Clock size={12} style={{ color: 'var(--uipath-orange)' }} />
+                <span>{schedule.timeDisplay}</span>
                 <span>•</span>
                 <MapPin size={12} style={{ color: 'var(--uipath-orange)' }} />
                 <span>{act.venue}</span>
@@ -976,7 +1017,8 @@ export const ActivitiesPage: React.FC<Props> = ({
             </div>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   )
   }

@@ -11,6 +11,11 @@ import {
   ArticleStatus
 } from '../../types';
 import { normalizeBannerAspectRatio } from '../../utils/bannerRatio';
+import {
+  DEFAULT_EVENT_TIMEZONE,
+  computeEventStatus,
+  formatTimeAmPm
+} from '../../utils/eventLifecycle';
 import { 
   DatabaseActivityRow, 
   DatabaseProjectRow, 
@@ -23,7 +28,39 @@ import {
 } from './types';
 
 // Activities
+function parseEncodedTimeStart(raw?: string): { timeStart: string; timezone: string } {
+  if (!raw) return { timeStart: '', timezone: DEFAULT_EVENT_TIMEZONE };
+  const tzMatch = raw.match(/^(.*?)\s*\[([^\]]+)\]\s*$/);
+  if (tzMatch) {
+    return {
+      timeStart: tzMatch[1].trim(),
+      timezone: tzMatch[2].trim() || DEFAULT_EVENT_TIMEZONE
+    };
+  }
+  return { timeStart: raw.trim(), timezone: DEFAULT_EVENT_TIMEZONE };
+}
+
+function parseEncodedTimeEnd(raw?: string, fallbackDate?: string): { timeEnd: string; endDate?: string } {
+  if (!raw) return { timeEnd: '', endDate: fallbackDate };
+  const clean = raw.trim();
+  const dateTimeMatch = clean.match(/^(\d{4}-\d{2}-\d{2})\s+(.+)$/);
+  if (dateTimeMatch) {
+    return { endDate: dateTimeMatch[1], timeEnd: dateTimeMatch[2].trim() };
+  }
+  return { endDate: fallbackDate, timeEnd: clean };
+}
+
 export function mapActivityRowToEntity(row: DatabaseActivityRow): Activity {
+  const { timeStart, timezone } = parseEncodedTimeStart(row.time_start);
+  const { timeEnd, endDate } = parseEncodedTimeEnd(row.time_end, row.activity_date);
+  const computed = computeEventStatus({
+    date: row.activity_date,
+    endDate,
+    timeStart,
+    timeEnd,
+    timezone
+  });
+
   return {
     id: row.id,
     slug: row.slug,
@@ -31,8 +68,10 @@ export function mapActivityRowToEntity(row: DatabaseActivityRow): Activity {
     category: row.category as any,
     eventType: row.event_type as any,
     date: row.activity_date,
-    timeStart: row.time_start,
-    timeEnd: row.time_end,
+    endDate,
+    timezone,
+    timeStart,
+    timeEnd,
     venue: row.venue,
     summary: row.summary,
     fullDescriptionMd: row.full_description_md,
@@ -46,7 +85,7 @@ export function mapActivityRowToEntity(row: DatabaseActivityRow): Activity {
     slidesUrl: row.slides_url,
     githubUrl: row.github_url,
     workflowPackageUrl: row.workflow_package_url,
-    status: row.status as any,
+    status: computed.status,
     isFeatured: Boolean(row.is_featured),
     speakers: row.speakers || [],
     achievements: row.achievements || [],
@@ -55,6 +94,16 @@ export function mapActivityRowToEntity(row: DatabaseActivityRow): Activity {
 }
 
 export function mapActivityEntityToRow(act: Activity): DatabaseActivityRow {
+  const tz = act.timezone?.trim() || DEFAULT_EVENT_TIMEZONE;
+  const formattedStart = formatTimeAmPm(act.timeStart) || act.timeStart || '10:00 AM';
+  const encodedTimeStart = tz !== DEFAULT_EVENT_TIMEZONE ? `${formattedStart} [${tz}]` : formattedStart;
+  const formattedEnd = formatTimeAmPm(act.timeEnd) || act.timeEnd || '';
+  const hasSeparateEndDate = Boolean(act.endDate && act.date && act.endDate !== act.date);
+  const encodedTimeEnd = formattedEnd
+    ? (hasSeparateEndDate ? `${act.endDate} ${formattedEnd}` : formattedEnd)
+    : '';
+  const computed = computeEventStatus(act);
+
   return {
     id: act.id,
     slug: act.slug || act.id,
@@ -62,8 +111,8 @@ export function mapActivityEntityToRow(act: Activity): DatabaseActivityRow {
     category: act.category || 'WORKSHOP',
     event_type: act.eventType || 'WORKSHOP',
     activity_date: act.date || new Date().toISOString().split('T')[0],
-    time_start: act.timeStart || '10:00 AM',
-    time_end: act.timeEnd || '01:00 PM',
+    time_start: encodedTimeStart,
+    time_end: encodedTimeEnd,
     venue: act.venue || 'ACE Campus',
     summary: act.summary || '',
     full_description_md: act.fullDescriptionMd || '',
@@ -77,7 +126,7 @@ export function mapActivityEntityToRow(act: Activity): DatabaseActivityRow {
     slides_url: act.slidesUrl || '',
     github_url: act.githubUrl || '',
     workflow_package_url: act.workflowPackageUrl || '',
-    status: act.status || 'COMPLETED',
+    status: computed.status,
     is_featured: Boolean(act.isFeatured),
     speakers: act.speakers || [],
     achievements: act.achievements || [],

@@ -1,35 +1,37 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useCommunityStore } from './data/store';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AnnouncementBar } from './components/AnnouncementBar';
-import { RoleSwitcherModal } from './components/RoleSwitcherModal';
-import { CommandSearchModal } from './components/CommandSearchModal';
-import { AuthModal } from './components/AuthModal';
-import { CommunityAccessModal } from './components/CommunityAccessModal';
 import { useAuth } from './lib/auth/AuthContext';
 import { normalizeRole, hasPermission } from './lib/security';
 import { UserRole } from './types';
 
 import { CommunityAssistant } from './components/CommunityAssistant';
-import { RecommendedNextStep } from './components/RecommendedNextStep';
-import { generateRecommendations } from './lib/recommendations/recommendationEngine';
 
-// Pages
+// Eager Home Page for instant initial render
 import { HomePage } from './pages/HomePage';
-import { ActivitiesPage } from './pages/ActivitiesPage';
-import { ActivityDetailPage } from './pages/ActivityDetailPage';
-import { LearnPage } from './pages/LearnPage';
-import { ProjectsPage } from './pages/ProjectsPage';
-import { ChallengesPage } from './pages/ChallengesPage';
-import { ResourcesPage } from './pages/ResourcesPage';
-import { AboutPage } from './pages/AboutPage';
-import { JoinPage } from './pages/JoinPage';
-import { AdminPage } from './pages/AdminPage';
-import { CoreTeamPage } from './pages/CoreTeamPage';
-import { BlogsPage } from './pages/BlogsPage';
-import { BlogDetailPage } from './pages/BlogDetailPage';
-import { ArticleEditorPage } from './pages/ArticleEditorPage';
+
+// Lazy-loaded Route Pages
+const ActivitiesPage = lazy(() => import('./pages/ActivitiesPage').then((m) => ({ default: m.ActivitiesPage })));
+const ActivityDetailPage = lazy(() => import('./pages/ActivityDetailPage').then((m) => ({ default: m.ActivityDetailPage })));
+const LearnPage = lazy(() => import('./pages/LearnPage').then((m) => ({ default: m.LearnPage })));
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage })));
+const ChallengesPage = lazy(() => import('./pages/ChallengesPage').then((m) => ({ default: m.ChallengesPage })));
+const ResourcesPage = lazy(() => import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })));
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const JoinPage = lazy(() => import('./pages/JoinPage').then((m) => ({ default: m.JoinPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const CoreTeamPage = lazy(() => import('./pages/CoreTeamPage').then((m) => ({ default: m.CoreTeamPage })));
+const BlogsPage = lazy(() => import('./pages/BlogsPage').then((m) => ({ default: m.BlogsPage })));
+const BlogDetailPage = lazy(() => import('./pages/BlogDetailPage').then((m) => ({ default: m.BlogDetailPage })));
+const ArticleEditorPage = lazy(() => import('./pages/ArticleEditorPage').then((m) => ({ default: m.ArticleEditorPage })));
+
+// Lazy-loaded On-Demand Modals
+const RoleSwitcherModal = lazy(() => import('./components/RoleSwitcherModal').then((m) => ({ default: m.RoleSwitcherModal })));
+const CommandSearchModal = lazy(() => import('./components/CommandSearchModal').then((m) => ({ default: m.CommandSearchModal })));
+const AuthModal = lazy(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
+const CommunityAccessModal = lazy(() => import('./components/CommunityAccessModal').then((m) => ({ default: m.CommunityAccessModal })));
 
 export function App() {
   const store = useCommunityStore();
@@ -233,6 +235,7 @@ export function App() {
       {/* Top Announcement Marquee */}
       <AnnouncementBar
         settings={store.settings}
+        activities={store.activities}
         onNavigate={navigateTo}
       />
 
@@ -247,6 +250,13 @@ export function App() {
 
       {/* Main View Router */}
       <main style={{ flex: 1 }}>
+        <Suspense
+          fallback={
+            <div style={{ minHeight: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              Loading…
+            </div>
+          }
+        >
         {currentView === 'home' && (
           <HomePage
             activities={store.activities}
@@ -502,6 +512,7 @@ export function App() {
             </div>
           )
         )}
+        </Suspense>
       </main>
 
       {/* Global Footer */}
@@ -510,60 +521,67 @@ export function App() {
         onNavigate={navigateTo}
       />
 
-      {/* Global Role Switcher Modal (Internal Utility) */}
-      <RoleSwitcherModal
-        isOpen={isRoleModalOpen}
-        onClose={() => setIsRoleModalOpen(false)}
-        currentUser={activeUser}
-        onSelectRole={(role) => store.setCurrentRole(role)}
-      />
+      {/* Lazy-loaded On-Demand Modals */}
+      <Suspense fallback={null}>
+        {isRoleModalOpen && (
+          <RoleSwitcherModal
+            isOpen={isRoleModalOpen}
+            onClose={() => setIsRoleModalOpen(false)}
+            currentUser={activeUser}
+            onSelectRole={(role) => store.setCurrentRole(role)}
+          />
+        )}
 
-      {/* Community Internal Access Gateway (Triggered by Logo) */}
-      <CommunityAccessModal
-        isOpen={isCommunityAccessModalOpen}
-        onClose={() => setIsCommunityAccessModalOpen(false)}
-        currentUser={activeUser}
-        onSelectCoreMember={() => {
-          setIsCommunityAccessModalOpen(false);
-          setAuthTargetRole('CORE_TEAM');
-          setAuthModalView('LOGIN');
-          setIsAuthModalOpen(true);
-        }}
-        onSelectAdministrator={() => {
-          setIsCommunityAccessModalOpen(false);
-          setAuthTargetRole('ADMIN');
-          setAuthModalView('LOGIN');
-          setIsAuthModalOpen(true);
-        }}
-        onSignOutToPublic={handleSignOutToPublic}
-        onNavigate={navigateTo}
-      />
+        {isCommunityAccessModalOpen && (
+          <CommunityAccessModal
+            isOpen={isCommunityAccessModalOpen}
+            onClose={() => setIsCommunityAccessModalOpen(false)}
+            currentUser={activeUser}
+            onSelectCoreMember={() => {
+              setIsCommunityAccessModalOpen(false);
+              setAuthTargetRole('CORE_TEAM');
+              setAuthModalView('LOGIN');
+              setIsAuthModalOpen(true);
+            }}
+            onSelectAdministrator={() => {
+              setIsCommunityAccessModalOpen(false);
+              setAuthTargetRole('ADMIN');
+              setAuthModalView('LOGIN');
+              setIsAuthModalOpen(true);
+            }}
+            onSignOutToPublic={handleSignOutToPublic}
+            onNavigate={navigateTo}
+          />
+        )}
 
-      {/* Production Auth Modal */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => {
-          setIsAuthModalOpen(false);
-          setAuthTargetRole(undefined);
-        }}
-        initialView={authModalView}
-        targetRole={authTargetRole}
-        onAuthSuccess={handleAuthSuccess}
-      />
+        {isAuthModalOpen && (
+          <AuthModal
+            isOpen={isAuthModalOpen}
+            onClose={() => {
+              setIsAuthModalOpen(false);
+              setAuthTargetRole(undefined);
+            }}
+            initialView={authModalView}
+            targetRole={authTargetRole}
+            onAuthSuccess={handleAuthSuccess}
+          />
+        )}
 
-      {/* Global Search & Command Modal */}
-      <CommandSearchModal
-        isOpen={isSearchModalOpen}
-        onClose={() => setIsSearchModalOpen(false)}
-        activities={store.activities}
-        learningPaths={store.learningPaths}
-        projects={store.projects}
-        challenges={store.challenges}
-        resources={store.resources}
-        articles={store.articles}
-        onNavigate={navigateTo}
-        onRecordAnalytics={store.recordAnalyticsEvent}
-      />
+        {isSearchModalOpen && (
+          <CommandSearchModal
+            isOpen={isSearchModalOpen}
+            onClose={() => setIsSearchModalOpen(false)}
+            activities={store.activities}
+            learningPaths={store.learningPaths}
+            projects={store.projects}
+            challenges={store.challenges}
+            resources={store.resources}
+            articles={store.articles}
+            onNavigate={navigateTo}
+            onRecordAnalytics={store.recordAnalyticsEvent}
+          />
+        )}
+      </Suspense>
 
       {/* Student AI Community Assistant (Read-Only Local Knowledge Mode) */}
       <CommunityAssistant

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   ArrowRight, 
   Calendar, 
@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { Activity, LearningPath, ProjectShowcase, Challenge, SiteSettings, User, Article } from '../types';
 import { AchievementsGallery } from '../components/AchievementsGallery';
+import { fetchHomepageStatistics, HomepageStatisticItem } from '../lib/supabase/statisticsService';
+import { computeEventStatus, formatEventSchedule, getEventStatusBadgeStyle } from '../utils/eventLifecycle';
 
 interface Props {
   activities: Activity[];
@@ -53,22 +55,57 @@ export const HomePage: React.FC<Props> = ({
   const secondaryCtaText = settings.secondaryCtaText || 'Start Learning';
   const secondaryCtaLink = settings.secondaryCtaLink || 'learn';
 
-  // Statistics from Admin CMS
-  const statisticsList = (settings.statistics && settings.statistics.length > 0)
-    ? settings.statistics.filter((s) => s.visible !== false).sort((a, b) => a.order - b.order)
+  // Live, database-backed homepage statistics (no hardcoded fallback numbers)
+  const [liveStats, setLiveStats] = useState<HomepageStatisticItem[]>([]);
+  const [statsLoading, setStatsLoading] = useState<boolean>(true);
+  const [statsLastUpdated, setStatsLastUpdated] = useState<string | null>(null);
+
+  const loadStatistics = useCallback(async () => {
+    try {
+      const result = await fetchHomepageStatistics({
+        staticStudentsTrained: settings.totalStudentsTrained,
+        staticCertifications: settings.totalCertifications
+      });
+      setLiveStats(result.items);
+      setStatsLastUpdated(result.lastUpdated);
+    } finally {
+      setStatsLoading(false);
+    }
+  }, [settings.totalStudentsTrained, settings.totalCertifications]);
+
+  useEffect(() => {
+    let active = true;
+    loadStatistics();
+
+    const handleDbUpdate = () => {
+      if (active) {
+        loadStatistics();
+      }
+    };
+    window.addEventListener('ace_uipath_db_update', handleDbUpdate);
+    return () => {
+      active = false;
+      window.removeEventListener('ace_uipath_db_update', handleDbUpdate);
+    };
+  }, [loadStatistics]);
+
+  const statisticsList: HomepageStatisticItem[] = liveStats.length > 0
+    ? liveStats
     : [
-        { id: 's1', title: 'Students Trained', value: '950+', description: 'Workshops across CSE, IT, ECE & allied branches', visible: true, order: 1 },
-        { id: 's2', title: 'Automations Built', value: '140+', description: 'Production-ready bots deployed for student and campus needs', visible: true, order: 2 },
-        { id: 's3', title: 'UiPath Certifications', value: '95+', description: 'Certified Associate & Specialist developers', visible: true, order: 3 },
-        { id: 's4', title: 'Hours Automated', value: '3,800+', description: 'Saved in academic grading and records handling', visible: true, order: 4 }
+        { id: 'students_trained', title: 'Students Trained', status: 'tracked', value: null, displayValue: 'Loading...', description: 'Loading configured student training count...', source: 'loading' },
+        { id: 'automations_built', title: 'Automations Built', status: 'tracked', value: null, displayValue: 'Loading...', description: 'Checking approved & featured projects...', source: 'loading' },
+        { id: 'uipath_certifications', title: 'UiPath Certifications', status: 'tracked', value: null, displayValue: 'Loading...', description: 'Checking verified certification records...', source: 'loading' },
+        { id: 'hours_automated', title: 'Hours Automated', status: 'tracked', value: null, displayValue: 'Loading...', description: 'Checking documented time-saving records...', source: 'loading' },
+        { id: 'uipath_blogs_published', title: 'UiPath Blogs Published', status: 'tracked', value: null, displayValue: 'Loading...', description: 'Checking published UiPath blogs...', source: 'loading' }
       ];
 
   const getStatIcon = (index: number) => {
-    switch (index % 4) {
+    switch (index % 5) {
       case 0: return <GraduationCap size={18} style={{ color: 'var(--uipath-orange)' }} />;
       case 1: return <Code size={18} style={{ color: 'var(--uipath-orange)' }} />;
       case 2: return <Award size={18} style={{ color: '#FBBF24' }} />;
       case 3: return <Clock size={18} style={{ color: '#34D399' }} />;
+      case 4: return <Newspaper size={18} style={{ color: 'var(--uipath-orange)' }} />;
       default: return <Sparkles size={18} style={{ color: 'var(--uipath-orange)' }} />;
     }
   };
@@ -91,11 +128,21 @@ export const HomePage: React.FC<Props> = ({
     return cleanText;
   };
 
-  // Featured / Latest Event
+  // Live clock for automatic event lifecycle status
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Featured / Latest Event (status derived from real timestamps)
   const featuredActivity = (settings.featuredActivityId && activities.find((a) => a.id === settings.featuredActivityId))
-    || activities.find((a) => a.isFeatured && a.status === 'Upcoming')
-    || activities.find((a) => a.status === 'Upcoming')
+    || activities.find((a) => a.isFeatured && computeEventStatus(a, nowMs).label !== 'COMPLETED')
+    || activities.find((a) => computeEventStatus(a, nowMs).label === 'ONGOING')
+    || activities.find((a) => computeEventStatus(a, nowMs).label === 'UPCOMING')
     || activities[0];
+
+  const featuredSchedule = featuredActivity ? formatEventSchedule(featuredActivity, nowMs) : null;
 
   // Featured Projects
   const featuredProjects = (settings.featuredProjectIds && settings.featuredProjectIds.length > 0)
@@ -215,65 +262,93 @@ export const HomePage: React.FC<Props> = ({
               marginTop: '3.5rem'
             }}
           >
-            {statisticsList.map((stat, idx) => (
-              <div
-                key={stat.id}
-                className="stat-card interactive-card"
-                style={{ padding: '1.5rem', borderRadius: '14px' }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.85rem' }}>
-                  <div
-                    style={{
-                      fontSize: 'clamp(2rem, 3.2vw, 2.4rem)',
-                      fontWeight: 800,
-                      color: '#FA4616',
-                      letterSpacing: '-0.03em',
-                      lineHeight: 1,
-                      fontVariantNumeric: 'tabular-nums'
-                    }}
-                  >
-                    {stat.value}
+            {statisticsList.map((stat, idx) => {
+              const isTrackedValue = !statsLoading && stat.status === 'tracked' && stat.value !== null;
+              return (
+                <div
+                  key={stat.id}
+                  className="stat-card interactive-card"
+                  style={{ padding: '1.5rem', borderRadius: '14px' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.85rem' }}>
+                    <div
+                      style={
+                        isTrackedValue
+                          ? {
+                              fontSize: 'clamp(2rem, 3.2vw, 2.4rem)',
+                              fontWeight: 800,
+                              color: '#FA4616',
+                              letterSpacing: '-0.03em',
+                              lineHeight: 1,
+                              fontVariantNumeric: 'tabular-nums'
+                            }
+                          : {
+                              fontSize: '1.15rem',
+                              fontWeight: 700,
+                              color: statsLoading ? '#6B7280' : '#9CA3AF',
+                              letterSpacing: '-0.01em',
+                              lineHeight: 1.2,
+                              minHeight: '2.25rem',
+                              display: 'flex',
+                              alignItems: 'center'
+                            }
+                      }
+                    >
+                      {statsLoading ? 'Loading…' : stat.displayValue}
+                    </div>
+                    <div style={{
+                      width: '34px',
+                      height: '34px',
+                      borderRadius: '8px',
+                      background: 'rgba(255, 255, 255, 0.04)',
+                      border: '1px solid var(--border-subtle)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      {getStatIcon(idx)}
+                    </div>
                   </div>
-                  <div style={{
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid var(--border-subtle)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0
-                  }}>
-                    {getStatIcon(idx)}
-                  </div>
-                </div>
 
-                <div>
-                  <div style={{
-                    fontSize: '0.925rem',
-                    fontWeight: 600,
-                    color: '#FFFFFF',
-                    letterSpacing: '-0.01em',
-                    marginBottom: '0.3rem'
-                  }}>
-                    {stat.title}
-                  </div>
-                  <div style={{
-                    fontSize: '0.8rem',
-                    color: '#9CA3AF',
-                    lineHeight: 1.5,
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden'
-                  }}>
-                    {stat.description}
+                  <div>
+                    <div style={{
+                      fontSize: '0.925rem',
+                      fontWeight: 600,
+                      color: '#FFFFFF',
+                      letterSpacing: '-0.01em',
+                      marginBottom: '0.3rem'
+                    }}>
+                      {stat.title}
+                    </div>
+                    <div style={{
+                      fontSize: '0.8rem',
+                      color: '#9CA3AF',
+                      lineHeight: 1.5,
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden'
+                    }}>
+                      {stat.description}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
+
+          {statsLastUpdated && (
+            <div style={{
+              maxWidth: '74rem',
+              margin: '0.75rem auto 0 auto',
+              textAlign: 'right',
+              fontSize: '0.72rem',
+              color: 'var(--text-muted)'
+            }}>
+              Last updated: {new Date(statsLastUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -404,45 +479,45 @@ export const HomePage: React.FC<Props> = ({
                         {featuredActivity.eventType || 'HYBRID'}
                       </span>
 
-                      {/* Status Pill with Pulsing Green Micro-Dot for Upcoming */}
-                      <span style={{
-                        fontSize: '0.725rem',
-                        fontWeight: 600,
-                        padding: '0.25rem 0.65rem',
-                        borderRadius: '9999px',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.05em',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.375rem',
-                        background: featuredActivity.status === 'Upcoming' ? 'rgba(16, 185, 129, 0.10)' : 'rgba(255, 255, 255, 0.05)',
-                        color: featuredActivity.status === 'Upcoming' ? '#34D399' : '#9CA3AF',
-                        border: featuredActivity.status === 'Upcoming' ? '1px solid rgba(16, 185, 129, 0.22)' : '1px solid rgba(255, 255, 255, 0.10)'
-                      }}>
-                        {featuredActivity.status === 'Upcoming' && (
-                          <span style={{ position: 'relative', display: 'inline-flex', height: '7px', width: '7px' }}>
-                            <span style={{
-                              position: 'absolute',
-                              display: 'inline-flex',
-                              height: '100%',
-                              width: '100%',
-                              borderRadius: '9999px',
-                              background: '#10B981',
-                              opacity: 0.75,
-                              animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
-                            }} />
-                            <span style={{
-                              position: 'relative',
-                              display: 'inline-flex',
-                              borderRadius: '9999px',
-                              height: '7px',
-                              width: '7px',
-                              background: '#10B981'
-                            }} />
-                          </span>
-                        )}
-                        <span>{featuredActivity.status}</span>
-                      </span>
+                      {/* Automatic Status Pill (UPCOMING / ONGOING / COMPLETED) */}
+                      {featuredSchedule && (
+                        <span style={{
+                          ...getEventStatusBadgeStyle(featuredSchedule.label),
+                          fontSize: '0.725rem',
+                          fontWeight: 700,
+                          padding: '0.25rem 0.65rem',
+                          borderRadius: '9999px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.05em',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.375rem'
+                        }}>
+                          {featuredSchedule.label === 'ONGOING' && (
+                            <span style={{ position: 'relative', display: 'inline-flex', height: '7px', width: '7px' }}>
+                              <span style={{
+                                position: 'absolute',
+                                display: 'inline-flex',
+                                height: '100%',
+                                width: '100%',
+                                borderRadius: '9999px',
+                                background: '#10B981',
+                                opacity: 0.75,
+                                animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+                              }} />
+                              <span style={{
+                                position: 'relative',
+                                display: 'inline-flex',
+                                borderRadius: '9999px',
+                                height: '7px',
+                                width: '7px',
+                                background: '#10B981'
+                              }} />
+                            </span>
+                          )}
+                          <span>{featuredSchedule.label}</span>
+                        </span>
+                      )}
                     </div>
 
                     <h3 style={{
@@ -491,7 +566,7 @@ export const HomePage: React.FC<Props> = ({
                             DATE
                           </div>
                           <div style={{ fontSize: '0.875rem', fontWeight: 500, color: '#F3F4F6' }}>
-                            {featuredActivity.date}
+                            {featuredSchedule ? featuredSchedule.dateDisplay : featuredActivity.date}
                           </div>
                         </div>
                       </div>
@@ -508,10 +583,10 @@ export const HomePage: React.FC<Props> = ({
                             letterSpacing: '0.05em',
                             marginBottom: '0.15rem'
                           }}>
-                            TIME
+                            TIME ({featuredSchedule ? featuredSchedule.timezoneDisplay : 'IST'})
                           </div>
                           <div style={{ fontSize: '0.875rem', fontWeight: 500, color: '#F3F4F6' }}>
-                            {featuredActivity.timeStart} - {featuredActivity.timeEnd}
+                            {featuredSchedule ? featuredSchedule.timeDisplay : `${featuredActivity.timeStart} - ${featuredActivity.timeEnd}`}
                           </div>
                         </div>
                       </div>

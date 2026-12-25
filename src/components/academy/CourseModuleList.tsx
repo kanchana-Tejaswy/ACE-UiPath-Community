@@ -38,6 +38,13 @@ export const CourseModuleList: React.FC<Props> = ({
         const moduleNumber = String(index + 1).padStart(2, '0');
         const hasVideo = Boolean(mod.youtubeUrl || mod.videoUrl);
         const resourceCount = mod.resources?.length || (mod.starterCodeUrl ? 1 : 0);
+        const hasUrl = Boolean((mod.officialAcademyUrl || mod.officialResourceUrl || '').trim());
+        const hasDetails = Boolean(
+          (mod.description && mod.description.trim()) ||
+          (mod.summary && mod.summary.trim()) ||
+          (mod.contentMd && mod.contentMd.trim())
+        );
+        const isComplete = hasUrl && hasDetails;
 
         return (
           <div
@@ -121,8 +128,58 @@ export const CourseModuleList: React.FC<Props> = ({
               </h3>
             </div>
 
-            {/* Right: Meta indicators (video, resources, duration) and navigational arrow icon */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+            {/* Right: Meta indicators (status, video, resources, duration) and navigational arrow icon */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              {isComplete ? (
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 600,
+                    color: '#34D399',
+                    background: 'rgba(16, 185, 129, 0.1)',
+                    border: '1px solid rgba(16, 185, 129, 0.25)',
+                    padding: '0.2rem 0.5rem',
+                    borderRadius: '4px',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  Complete Details
+                </span>
+              ) : (
+                <>
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 600,
+                      color: '#FBBF24',
+                      background: 'rgba(245, 158, 11, 0.1)',
+                      border: '1px solid rgba(245, 158, 11, 0.25)',
+                      padding: '0.2rem 0.5rem',
+                      borderRadius: '4px',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    Pending Full Details
+                  </span>
+                  {!hasUrl && (
+                    <span
+                      style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 600,
+                        color: '#9CA3AF',
+                        background: 'rgba(255, 255, 255, 0.05)',
+                        border: '1px solid rgba(255, 255, 255, 0.12)',
+                        padding: '0.2rem 0.5rem',
+                        borderRadius: '4px',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      URL Unavailable
+                    </span>
+                  )}
+                </>
+              )}
+
               {hasVideo && (
                 <span
                   style={{
@@ -161,7 +218,7 @@ export const CourseModuleList: React.FC<Props> = ({
                 </span>
               )}
 
-              {mod.durationMinutes && (
+              {(mod.durationMinutes || 0) > 0 && (
                 <span
                   style={{
                     fontSize: '0.75rem',
