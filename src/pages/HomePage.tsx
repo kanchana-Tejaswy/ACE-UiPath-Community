@@ -295,7 +295,11 @@ export const HomePage: React.FC<Props> = ({
                             }
                       }
                     >
-                      {statsLoading ? 'Loading…' : stat.displayValue}
+                      {statsLoading
+                        ? 'Loading…'
+                        : isTrackedValue && stat.value !== null && stat.value > 0 && !stat.displayValue.endsWith('+')
+                          ? `${stat.displayValue}+`
+                          : stat.displayValue}
                     </div>
                     <div style={{
                       width: '34px',
