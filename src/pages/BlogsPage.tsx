@@ -270,14 +270,8 @@ export const BlogsPage: React.FC<Props> = ({ articles, currentUser, onNavigate }
                     flexWrap: 'wrap'
                   }}
                 >
-                  <span>{new Date(featuredArticle.publishedAt || featuredArticle.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                  <span>•</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                     <Clock size={13} /> {featuredArticle.readTimeMinutes || 5} min read
-                  </span>
-                  <span>•</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                    <Eye size={13} /> {featuredArticle.views || featuredArticle.viewsCount || 0} views
                   </span>
                 </div>
 
@@ -695,11 +689,6 @@ export const BlogsPage: React.FC<Props> = ({ articles, currentUser, onNavigate }
                           <span>Edit</span>
                         </button>
                       )}
-                      <span>{new Date(art.publishedAt || art.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                      <span>•</span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
-                        <Eye size={12} /> {art.views || art.viewsCount || 0}
-                      </span>
                     </div>
                   </div>
                 </div>
