@@ -3,8 +3,6 @@ import {
   Github, 
   Linkedin, 
   MessageSquare, 
-  Award, 
-  ExternalLink,
   Layers,
   BookOpen
 } from 'lucide-react';
@@ -29,7 +27,7 @@ export const Footer: React.FC<Props> = ({ settings, onNavigate }) => {
       }}
     >
       <div className="container">
-        {/* Main 4-Column Aligned Grid */}
+        {/* Main 3-Column Aligned Grid */}
         <div className="footer-grid">
           {/* Col 1: Identity & Socials (1.3fr) */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -179,65 +177,6 @@ export const Footer: React.FC<Props> = ({ settings, onNavigate }) => {
               </li>
             </ul>
           </div>
-
-          {/* Col 4: Accreditation Inset Glass Card (1.2fr) */}
-          <div>
-            <h4 style={{ 
-              fontSize: '0.75rem', 
-              fontWeight: 600, 
-              letterSpacing: '0.08em', 
-              textTransform: 'uppercase', 
-              color: '#A3A3A3', 
-              marginBottom: '1.25rem', 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '0.45rem' 
-            }}>
-              <Award size={14} style={{ color: 'var(--uipath-orange)' }} /> ACCREDITATION
-            </h4>
-            <div 
-              style={{
-                background: 'rgba(20, 20, 20, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                borderRadius: '12px',
-                padding: '1.15rem',
-                backdropFilter: 'blur(8px)'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.65rem' }}>
-                <span className="badge badge-orange" style={{ fontSize: '0.7rem', padding: '0.2rem 0.55rem' }}>
-                  UiPath Academic Alliance
-                </span>
-              </div>
-              <div style={{ marginBottom: '0.85rem' }}>
-                <div style={{ fontSize: '0.75rem', color: '#737373', marginBottom: '0.25rem' }}>
-                  Partner Chapter ID:
-                </div>
-                <div style={{
-                  fontFamily: 'var(--font-mono, monospace)',
-                  fontSize: '0.75rem',
-                  padding: '0.2rem 0.55rem',
-                  borderRadius: '4px',
-                  background: 'rgba(255, 255, 255, 0.06)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  color: '#D4D4D4',
-                  display: 'inline-block',
-                  letterSpacing: '0.02em'
-                }}>
-                  {settings.uipathAllianceId || 'ACE-UIPATH-EDU-ALLIANCE-9421'}
-                </div>
-              </div>
-              <a
-                href="https://www.uipath.com/rpa/academic-alliance"
-                target="_blank"
-                rel="noreferrer"
-                className="footer-program-link"
-              >
-                <span>Official Program Details</span>
-                <ExternalLink size={12} />
-              </a>
-            </div>
-          </div>
         </div>
 
         {/* Bottom Baseline Sub-Footer */}
@@ -272,15 +211,6 @@ export const Footer: React.FC<Props> = ({ settings, onNavigate }) => {
             >
               About Chapter
             </button>
-            <span style={{ width: '3px', height: '3px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.15)' }} />
-            <a 
-              href="https://www.uipath.com" 
-              target="_blank" 
-              rel="noreferrer" 
-              className="footer-sublink"
-            >
-              UiPath Alliance
-            </a>
           </div>
         </div>
       </div>
@@ -288,7 +218,7 @@ export const Footer: React.FC<Props> = ({ settings, onNavigate }) => {
       <style>{`
         .footer-grid {
           display: grid;
-          grid-template-columns: 1.3fr 1fr 1.1fr 1.2fr;
+          grid-template-columns: 1.4fr 1fr 1.1fr;
           gap: 3rem;
           margin-bottom: 3.5rem;
         }
@@ -327,21 +257,6 @@ export const Footer: React.FC<Props> = ({ settings, onNavigate }) => {
 
         .footer-nav-link:hover {
           color: #FFFFFF;
-        }
-
-        .footer-program-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.35rem;
-          font-size: 0.775rem;
-          color: #A3A3A3;
-          font-weight: 500;
-          text-decoration: none;
-          transition: color 0.15s ease;
-        }
-
-        .footer-program-link:hover {
-          color: var(--uipath-orange);
         }
 
         .footer-sublink {
