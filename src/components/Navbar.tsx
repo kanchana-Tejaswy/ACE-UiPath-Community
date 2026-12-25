@@ -667,40 +667,29 @@ export const Navbar: React.FC<Props> = ({
 
         {/* Right Actions: Toned-down Search, Elevated Join Us, Mobile Hamburger */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          {/* Toned Down Search Pill */}
+          {/* Clean Icon-Only Search Button */}
           <button
             onClick={onOpenSearch}
             className="search-button-pill"
             style={{
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.55rem',
-              padding: '0.45rem 0.8rem',
-              background: 'rgba(20, 20, 20, 0.7)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              padding: 0,
+              background: 'rgba(20, 20, 24, 0.75)',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
               borderRadius: '8px',
-              color: '#9CA3AF',
+              color: '#D1D5DB',
               cursor: 'pointer',
-              transition: 'all 0.15s ease'
+              transition: 'all 0.15s ease',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.06)'
             }}
-            title="Press Ctrl+K to search"
+            title="Search community"
             aria-label="Search community content"
           >
-            <Search size={14} style={{ color: '#9CA3AF' }} />
-            <span style={{ fontSize: '0.825rem', display: 'none', color: '#9CA3AF' }} className="search-hint">Search</span>
-            <kbd 
-              style={{
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                borderRadius: '4px',
-                padding: '0.1rem 0.35rem',
-                fontSize: '0.65rem',
-                color: '#9CA3AF',
-                fontFamily: 'inherit'
-              }}
-            >
-              Ctrl K
-            </kbd>
+            <Search size={16} />
           </button>
 
           {/* Elevated Vibrant Join Us Button */}
