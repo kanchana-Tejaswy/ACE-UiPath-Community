@@ -19,7 +19,9 @@ import {
   Newspaper,
   Save,
   Eye,
-  EyeOff
+  EyeOff,
+  Sparkles,
+  SlidersHorizontal
 } from 'lucide-react';
 import { Activity, ProjectShowcase, User, Article, SiteSettings } from '../types';
 import {
@@ -164,6 +166,98 @@ export const CommunityImpactSection: React.FC<Props> = ({
       : '0'
   );
   const [savingStaticCerts, setSavingStaticCerts] = useState(false);
+
+  // Homepage feature/metric visibility & custom metric management
+  const [savingFeatureConfig, setSavingFeatureConfig] = useState(false);
+  const [showAddMetricForm, setShowAddMetricForm] = useState(false);
+  const [newMetricTitle, setNewMetricTitle] = useState('');
+  const [newMetricValue, setNewMetricValue] = useState('');
+  const [newMetricDesc, setNewMetricDesc] = useState('');
+  const [newMetricIcon, setNewMetricIcon] = useState<'graduation' | 'code' | 'award' | 'clock' | 'newspaper' | 'sparkles'>('sparkles');
+
+  const hiddenMetrics = settings.hiddenImpactMetrics || [];
+  const customMetrics = settings.customImpactMetrics || [];
+
+  const BUILTIN_HOMEPAGE_METRICS = [
+    { id: 'students_trained', label: 'Students Trained', sub: 'Static admin-configured count' },
+    { id: 'automations_built', label: 'Automations Built', sub: 'Approved & featured projects' },
+    { id: 'uipath_certifications', label: 'UiPath Certifications', sub: 'Static admin-configured count' },
+    { id: 'hours_automated', label: 'Hours Automated', sub: 'Verified impact records' },
+    { id: 'uipath_blogs_published', label: 'UiPath Blogs Published', sub: 'Published UiPath blogs' }
+  ];
+
+  const handleToggleBuiltinMetric = async (metricId: string) => {
+    setSavingFeatureConfig(true);
+    try {
+      const isHidden = hiddenMetrics.includes(metricId);
+      const nextHidden = isHidden
+        ? hiddenMetrics.filter((id) => id !== metricId)
+        : [...hiddenMetrics, metricId];
+      const res = await onUpdateSettings({ hiddenImpactMetrics: nextHidden });
+      if (res && !res.success) {
+        showToast(res.error || 'Failed to update homepage features.');
+        return;
+      }
+      showToast(isHidden ? 'Feature added to homepage.' : 'Feature removed from homepage.');
+    } finally {
+      setSavingFeatureConfig(false);
+    }
+  };
+
+  const handleAddCustomMetric = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = newMetricTitle.trim();
+    const parsedVal = Number(newMetricValue);
+    if (!title) {
+      showToast('Please enter a feature title.');
+      return;
+    }
+    if (!Number.isFinite(parsedVal) || parsedVal < 0) {
+      showToast('Please enter a valid non-negative number.');
+      return;
+    }
+    setSavingFeatureConfig(true);
+    try {
+      const newItem = {
+        id: `custom_${Date.now()}`,
+        title,
+        value: Math.floor(parsedVal),
+        description: newMetricDesc.trim() || 'Community impact highlight',
+        icon: newMetricIcon
+      };
+      const res = await onUpdateSettings({
+        customImpactMetrics: [...customMetrics, newItem]
+      });
+      if (res && !res.success) {
+        showToast(res.error || 'Failed to add homepage feature.');
+        return;
+      }
+      setNewMetricTitle('');
+      setNewMetricValue('');
+      setNewMetricDesc('');
+      setNewMetricIcon('sparkles');
+      setShowAddMetricForm(false);
+      showToast('Custom homepage feature added.');
+    } finally {
+      setSavingFeatureConfig(false);
+    }
+  };
+
+  const handleRemoveCustomMetric = async (id: string) => {
+    setSavingFeatureConfig(true);
+    try {
+      const res = await onUpdateSettings({
+        customImpactMetrics: customMetrics.filter((m) => m.id !== id)
+      });
+      if (res && !res.success) {
+        showToast(res.error || 'Failed to remove homepage feature.');
+        return;
+      }
+      showToast('Custom homepage feature removed.');
+    } finally {
+      setSavingFeatureConfig(false);
+    }
+  };
 
   useEffect(() => {
     if (settings.totalCertifications !== undefined && settings.totalCertifications !== null) {
@@ -731,6 +825,194 @@ export const CommunityImpactSection: React.FC<Props> = ({
             </div>
           );
         })}
+      </div>
+
+      {/* Homepage Features & Impact Cards Manager (Add / Remove) */}
+      <div
+        style={{
+          background: 'var(--bg-primary)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 'var(--radius-md)',
+          padding: '1.1rem 1.25rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.9rem'
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', fontWeight: 700, color: '#FFF' }}>
+              <SlidersHorizontal size={16} style={{ color: 'var(--uipath-orange)' }} />
+              Homepage Impact Features (Add / Remove)
+            </div>
+            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.2rem 0 0' }}>
+              Show, hide, or add custom impact statistic cards displayed on the public homepage.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAddMetricForm((v) => !v)}
+            className="btn btn-primary btn-sm"
+            disabled={savingFeatureConfig}
+          >
+            <Plus size={14} /> {showAddMetricForm ? 'Cancel' : 'Add Feature'}
+          </button>
+        </div>
+
+        {/* Built-in Metric Toggles */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
+          {BUILTIN_HOMEPAGE_METRICS.map((item) => {
+            const isHidden = hiddenMetrics.includes(item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={savingFeatureConfig}
+                onClick={() => handleToggleBuiltinMetric(item.id)}
+                title={item.sub}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.45rem 0.75rem',
+                  borderRadius: '8px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  cursor: savingFeatureConfig ? 'not-allowed' : 'pointer',
+                  border: isHidden
+                    ? '1px solid var(--border-subtle)'
+                    : '1px solid rgba(52, 211, 153, 0.35)',
+                  background: isHidden
+                    ? 'rgba(255, 255, 255, 0.03)'
+                    : 'rgba(16, 185, 129, 0.1)',
+                  color: isHidden ? 'var(--text-muted)' : '#6EE7B7',
+                  textDecoration: isHidden ? 'line-through' : 'none'
+                }}
+              >
+                {isHidden ? <EyeOff size={13} /> : <Eye size={13} />}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Custom Added Features List */}
+        {customMetrics.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', paddingTop: '0.25rem' }}>
+            {customMetrics.map((m) => (
+              <div
+                key={m.id}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.55rem',
+                  padding: '0.45rem 0.75rem',
+                  borderRadius: '8px',
+                  fontSize: '0.8rem',
+                  background: 'rgba(250, 70, 22, 0.1)',
+                  border: '1px solid rgba(250, 70, 22, 0.35)',
+                  color: '#FFF'
+                }}
+              >
+                <Sparkles size={13} style={{ color: 'var(--uipath-orange)' }} />
+                <span style={{ fontWeight: 600 }}>{m.title}:</span>
+                <span style={{ color: 'var(--uipath-orange)', fontWeight: 700 }}>{m.value.toLocaleString()}+</span>
+                <button
+                  type="button"
+                  disabled={savingFeatureConfig}
+                  onClick={() => handleRemoveCustomMetric(m.id)}
+                  title="Remove feature"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#FCA5A5',
+                    cursor: 'pointer',
+                    padding: '2px',
+                    display: 'inline-flex',
+                    alignItems: 'center'
+                  }}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Add Custom Feature Form */}
+        {showAddMetricForm && (
+          <form
+            onSubmit={handleAddCustomMetric}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: '0.75rem',
+              paddingTop: '0.65rem',
+              borderTop: '1px solid var(--border-subtle)',
+              alignItems: 'end'
+            }}
+          >
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.3rem' }}>
+                Feature Title *
+              </label>
+              <input
+                type="text"
+                className="input"
+                placeholder="e.g., Workshops Hosted"
+                value={newMetricTitle}
+                onChange={(e) => setNewMetricTitle(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.3rem' }}>
+                Count / Value *
+              </label>
+              <input
+                type="number"
+                min={0}
+                className="input"
+                placeholder="e.g., 45"
+                value={newMetricValue}
+                onChange={(e) => setNewMetricValue(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.3rem' }}>
+                Short Description
+              </label>
+              <input
+                type="text"
+                className="input"
+                placeholder="e.g., Hands-on campus sessions"
+                value={newMetricDesc}
+                onChange={(e) => setNewMetricDesc(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.3rem' }}>
+                Icon
+              </label>
+              <select
+                className="input"
+                value={newMetricIcon}
+                onChange={(e) => setNewMetricIcon(e.target.value as typeof newMetricIcon)}
+              >
+                <option value="sparkles">Sparkles</option>
+                <option value="graduation">Graduation Cap</option>
+                <option value="code">Code / Bot</option>
+                <option value="award">Award</option>
+                <option value="clock">Clock</option>
+                <option value="newspaper">Blog / News</option>
+              </select>
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={savingFeatureConfig}>
+              <Save size={14} /> {savingFeatureConfig ? 'Saving...' : 'Save Feature'}
+            </button>
+          </form>
+        )}
       </div>
 
       {/* Sub-navigation Tabs */}

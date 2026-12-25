@@ -440,6 +440,14 @@ export interface SiteSettings {
   totalBotsBuilt: number;
   totalCertifications: number;
   totalHoursSaved: number;
+  hiddenImpactMetrics?: string[];
+  customImpactMetrics?: {
+    id: string;
+    title: string;
+    value: number;
+    description: string;
+    icon?: 'graduation' | 'code' | 'award' | 'clock' | 'newspaper' | 'sparkles';
+  }[];
   statistics?: CommunityStatistic[];
   announcements?: Announcement[];
   timelineMilestones?: TimelineMilestone[];

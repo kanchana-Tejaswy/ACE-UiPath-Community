@@ -10,7 +10,7 @@ export type StatMetricId =
 export type StatAvailabilityStatus = 'tracked' | 'not_tracked' | 'error';
 
 export interface HomepageStatisticItem {
-  id: StatMetricId;
+  id: StatMetricId | (string & {});
   title: string;
   status: StatAvailabilityStatus;
   value: number | null;

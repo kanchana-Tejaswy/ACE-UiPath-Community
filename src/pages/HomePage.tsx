@@ -90,7 +90,18 @@ export const HomePage: React.FC<Props> = ({
     };
   }, [loadStatistics]);
 
-  const statisticsList: HomepageStatisticItem[] = liveStats.length > 0
+  const hiddenMetricIds = settings.hiddenImpactMetrics || [];
+  const customMetricItems: HomepageStatisticItem[] = (settings.customImpactMetrics || []).map((m) => ({
+    id: m.id,
+    title: m.title,
+    status: 'tracked',
+    value: m.value,
+    displayValue: m.value.toLocaleString(),
+    description: m.description,
+    source: `custom_${m.icon || 'sparkles'}`
+  }));
+
+  const baseStatisticsList: HomepageStatisticItem[] = liveStats.length > 0
     ? liveStats
     : [
         { id: 'students_trained', title: 'Students Trained', status: 'tracked', value: null, displayValue: 'Loading...', description: 'Loading configured student training count...', source: 'loading' },
@@ -100,7 +111,31 @@ export const HomePage: React.FC<Props> = ({
         { id: 'uipath_blogs_published', title: 'UiPath Blogs Published', status: 'tracked', value: null, displayValue: 'Loading...', description: 'Checking published UiPath blogs...', source: 'loading' }
       ];
 
-  const getStatIcon = (index: number) => {
+  const statisticsList: HomepageStatisticItem[] = [
+    ...baseStatisticsList.filter((stat) => !hiddenMetricIds.includes(stat.id)),
+    ...customMetricItems
+  ];
+
+  const getStatIcon = (stat: HomepageStatisticItem, index: number) => {
+    const idOrSource = `${stat.id}_${stat.source}`;
+    if (idOrSource.includes('students_trained') || idOrSource.includes('custom_graduation')) {
+      return <GraduationCap size={18} style={{ color: 'var(--uipath-orange)' }} />;
+    }
+    if (idOrSource.includes('automations_built') || idOrSource.includes('custom_code')) {
+      return <Code size={18} style={{ color: 'var(--uipath-orange)' }} />;
+    }
+    if (idOrSource.includes('uipath_certifications') || idOrSource.includes('custom_award')) {
+      return <Award size={18} style={{ color: '#FBBF24' }} />;
+    }
+    if (idOrSource.includes('hours_automated') || idOrSource.includes('custom_clock')) {
+      return <Clock size={18} style={{ color: '#34D399' }} />;
+    }
+    if (idOrSource.includes('uipath_blogs_published') || idOrSource.includes('custom_newspaper')) {
+      return <Newspaper size={18} style={{ color: 'var(--uipath-orange)' }} />;
+    }
+    if (idOrSource.includes('custom_sparkles')) {
+      return <Sparkles size={18} style={{ color: 'var(--uipath-orange)' }} />;
+    }
     switch (index % 5) {
       case 0: return <GraduationCap size={18} style={{ color: 'var(--uipath-orange)' }} />;
       case 1: return <Code size={18} style={{ color: 'var(--uipath-orange)' }} />;
@@ -312,7 +347,7 @@ export const HomePage: React.FC<Props> = ({
                       justifyContent: 'center',
                       flexShrink: 0
                     }}>
-                      {getStatIcon(idx)}
+                      {getStatIcon(stat, idx)}
                     </div>
                   </div>
 
@@ -1137,7 +1172,7 @@ export const HomePage: React.FC<Props> = ({
       <style>{`
         .stats-responsive-grid {
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
           gap: 1.5rem;
         }
         @media (max-width: 900px) {
