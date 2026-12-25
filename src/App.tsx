@@ -514,6 +514,7 @@ export function App() {
               currentUser={activeUser}
               articleId={selectedDetailId === 'new' ? null : selectedDetailId}
               articles={store.articles}
+              contributors={store.leadership}
               onSaveArticle={store.saveArticle}
               onNavigate={navigateTo}
               onUploadCover={store.uploadCoverImage}

@@ -26,9 +26,12 @@ import {
   Info,
   CheckCircle2,
   Share2,
-  Loader2
+  Loader2,
+  ChevronDown,
+  Search
 } from 'lucide-react';
-import { Article, ArticleCategory, ArticleStatus, User, ARTICLE_CATEGORIES, BannerAspectRatio } from '../types';
+import { Article, ArticleCategory, ArticleStatus, User, LeadershipMember, ARTICLE_CATEGORIES, BannerAspectRatio } from '../types';
+import { isMemberActive, getMemberInitials } from '../utils/rosterBadges';
 import { 
   normalizeBannerAspectRatio, 
   BANNER_ASPECT_RATIO_OPTIONS, 
@@ -45,6 +48,7 @@ interface Props {
   currentUser: User;
   articleId?: string | null;
   articles: Article[];
+  contributors?: LeadershipMember[];
   onSaveArticle: (article: Article) => Promise<{ success: boolean; error?: string } | void> | void;
   onNavigate: (view: string, detailId?: string) => void;
   onUploadCover?: (file: File) => Promise<{ url: string | null; error?: string } | string | null>;
@@ -97,6 +101,7 @@ export const ArticleEditorPage: React.FC<Props> = ({
   currentUser,
   articleId,
   articles,
+  contributors = [],
   onSaveArticle,
   onNavigate,
   onUploadCover
@@ -104,10 +109,40 @@ export const ArticleEditorPage: React.FC<Props> = ({
   // Authorization check: only ADMIN or CORE_TEAM
   const isAuthorized = hasPermission(currentUser?.role || '', 'CORE_TEAM');
 
+  // Active community contributors from the Leadership directory
+  const activeContributors = React.useMemo(
+    () =>
+      (contributors || [])
+        .filter((m) => isMemberActive(m))
+        .sort((a, b) => (a.orderIndex || 999) - (b.orderIndex || 999)),
+    [contributors]
+  );
+
   // Find existing article if editing
   const existingArticle = articleId ? articles.find((a) => a.id === articleId || a.slug === articleId) : null;
 
-  const defaultAvatar = currentUser.avatarUrl || (normalizeRole(currentUser.role) === 'ADMIN' ? '/tejaswy.png' : '');
+  const findMatchedContributor = React.useCallback(
+    (art?: Article | null): LeadershipMember | undefined => {
+      if (art) {
+        if (art.authorId) {
+          const byId = contributors.find((c) => c.id === art.authorId);
+          if (byId) return byId;
+        }
+        const artNameNorm = (art.authorName || '').trim().toLowerCase();
+        if (artNameNorm) {
+          const byName = contributors.find((c) => c.name.trim().toLowerCase() === artNameNorm);
+          if (byName) return byName;
+        }
+        return undefined;
+      }
+      const userNameNorm = (currentUser?.name || '').trim().toLowerCase();
+      return activeContributors.find((c) => c.name.trim().toLowerCase() === userNameNorm) || activeContributors[0];
+    },
+    [contributors, activeContributors, currentUser?.name]
+  );
+
+  const initialContributor = findMatchedContributor(existingArticle);
+  const defaultAvatar = currentUser.avatarUrl || '';
 
   // Form states
   const [title, setTitle] = useState(existingArticle?.title || '');
@@ -115,15 +150,23 @@ export const ArticleEditorPage: React.FC<Props> = ({
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(Boolean(existingArticle?.slug));
   const [isEditingSlug, setIsEditingSlug] = useState(false);
   const [category, setCategory] = useState<ArticleCategory>(existingArticle?.category || 'Tutorial');
-  const [authorName, setAuthorName] = useState(existingArticle?.authorName || (normalizeRole(currentUser.role) === 'ADMIN' ? 'K.Tejaswy' : currentUser.name) || 'ACE Core Team');
+  const [selectedAuthorId, setSelectedAuthorId] = useState<string>(
+    existingArticle?.authorId || initialContributor?.id || ''
+  );
+  const [authorName, setAuthorName] = useState(
+    existingArticle?.authorName || initialContributor?.name || currentUser.name || ''
+  );
   const [authorRole, setAuthorRole] = useState(
-    existingArticle?.authorRole || (normalizeRole(currentUser.role) === 'ADMIN' ? 'Community Lead & Architect' : 'ACE Core Team Member')
+    existingArticle?.authorRole || initialContributor?.roleTitle || ''
   );
   const [authorAvatar, setAuthorAvatar] = useState(
-    (existingArticle?.authorAvatar && !existingArticle.authorAvatar.includes('photo-1534528741775-53994a69daeb'))
-      ? existingArticle.authorAvatar
-      : defaultAvatar
+    existingArticle
+      ? (existingArticle.authorAvatar || initialContributor?.avatarUrl || '')
+      : (initialContributor?.avatarUrl || defaultAvatar)
   );
+  const [authorDropdownOpen, setAuthorDropdownOpen] = useState(false);
+  const [authorSearch, setAuthorSearch] = useState('');
+  const authorDropdownRef = useRef<HTMLDivElement>(null);
   const [coverImageUrl, setCoverImageUrl] = useState(existingArticle?.coverImageUrl || PRESET_COVERS[0].url);
   const [aspectRatio, setAspectRatio] = useState<BannerAspectRatio>(
     normalizeBannerAspectRatio(existingArticle?.coverBanner?.aspectRatio || existingArticle?.aspectRatio)
@@ -146,17 +189,16 @@ export const ArticleEditorPage: React.FC<Props> = ({
   // Synchronize form state when editing article loads or when articleId changes
   useEffect(() => {
     if (existingArticle) {
+      const matched = findMatchedContributor(existingArticle);
       setTitle(existingArticle.title || '');
       setSlug(existingArticle.slug || '');
       setIsSlugManuallyEdited(Boolean(existingArticle.slug));
       setCategory(existingArticle.category || 'Tutorial');
-      setAuthorName(existingArticle.authorName || (normalizeRole(currentUser.role) === 'ADMIN' ? 'K.Tejaswy' : currentUser.name) || 'ACE Core Team');
-      setAuthorRole(existingArticle.authorRole || (normalizeRole(currentUser.role) === 'ADMIN' ? 'Community Lead & Architect' : 'ACE Core Team Member'));
-      setAuthorAvatar(
-        (existingArticle.authorAvatar && !existingArticle.authorAvatar.includes('photo-1534528741775-53994a69daeb'))
-          ? existingArticle.authorAvatar
-          : defaultAvatar
-      );
+      setSelectedAuthorId(existingArticle.authorId || matched?.id || '');
+      // Preserve existing article author details rather than silently overwriting historical info
+      setAuthorName(existingArticle.authorName || matched?.name || '');
+      setAuthorRole(existingArticle.authorRole || matched?.roleTitle || '');
+      setAuthorAvatar(existingArticle.authorAvatar || matched?.avatarUrl || '');
       setCoverImageUrl(existingArticle.coverImageUrl || existingArticle.coverImage || PRESET_COVERS[0].url);
       setAspectRatio(normalizeBannerAspectRatio(existingArticle.coverBanner?.aspectRatio || existingArticle.aspectRatio));
       setExcerpt(existingArticle.excerpt || '');
@@ -165,13 +207,15 @@ export const ArticleEditorPage: React.FC<Props> = ({
       setIsFeatured(Boolean(existingArticle.isFeatured));
       setIsDirty(false);
     } else if (!articleId) {
+      const matched = findMatchedContributor(null);
       setTitle('');
       setSlug('');
       setIsSlugManuallyEdited(false);
       setCategory('Tutorial');
-      setAuthorName(normalizeRole(currentUser.role) === 'ADMIN' ? 'K.Tejaswy' : currentUser.name || 'ACE Core Team');
-      setAuthorRole(normalizeRole(currentUser.role) === 'ADMIN' ? 'Community Lead & Architect' : 'ACE Core Team Member');
-      setAuthorAvatar(defaultAvatar);
+      setSelectedAuthorId(matched?.id || '');
+      setAuthorName(matched?.name || currentUser.name || '');
+      setAuthorRole(matched?.roleTitle || '');
+      setAuthorAvatar(matched?.avatarUrl || defaultAvatar);
       setCoverImageUrl(PRESET_COVERS[0].url);
       setAspectRatio('default');
       setExcerpt('');
@@ -180,7 +224,41 @@ export const ArticleEditorPage: React.FC<Props> = ({
       setIsFeatured(false);
       setIsDirty(false);
     }
-  }, [articleId, existingArticle?.id]);
+  }, [articleId, existingArticle?.id, findMatchedContributor]);
+
+  // Close contributor dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (authorDropdownRef.current && !authorDropdownRef.current.contains(e.target as Node)) {
+        setAuthorDropdownOpen(false);
+      }
+    };
+    if (authorDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [authorDropdownOpen]);
+
+  const handleSelectContributor = (member: LeadershipMember) => {
+    setSelectedAuthorId(member.id);
+    setAuthorName(member.name);
+    setAuthorRole(member.roleTitle);
+    setAuthorAvatar(member.avatarUrl || '');
+    setAuthorDropdownOpen(false);
+    setAuthorSearch('');
+    setIsDirty(true);
+  };
+
+  const filteredContributors = React.useMemo(() => {
+    const q = authorSearch.trim().toLowerCase();
+    if (!q) return activeContributors;
+    return activeContributors.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.roleTitle.toLowerCase().includes(q) ||
+        (c.department && c.department.toLowerCase().includes(q))
+    );
+  }, [activeContributors, authorSearch]);
 
   // Schedule modal state
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
@@ -404,9 +482,9 @@ export const ArticleEditorPage: React.FC<Props> = ({
       category,
       tags,
       authorName: authorName.trim() || currentUser.name,
-      authorRole: authorRole.trim() || 'ACE Core Team',
+      authorRole: authorRole.trim() || 'Community Author',
       authorAvatar: authorAvatar || currentUser.avatarUrl,
-      authorId: currentUser.id,
+      authorId: selectedAuthorId || existingArticle?.authorId || currentUser.id,
       status: targetStatus,
       publishedAt: targetStatus === 'PUBLISHED' ? (existingArticle?.publishedAt || now) : undefined,
       scheduledAt: targetStatus === 'SCHEDULED' ? scheduledTimestamp : undefined,
@@ -1506,28 +1584,167 @@ export const ArticleEditorPage: React.FC<Props> = ({
 
           {/* Author info & Homepage Feature toggle */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
-            <div>
+            <div ref={authorDropdownRef} style={{ position: 'relative' }}>
               <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', display: 'block', marginBottom: '0.4rem' }}>
-                Author Name
+                Author (Community Contributor)
               </label>
-              <input
-                type="text"
-                value={authorName}
-                onChange={(e) => {
-                  setAuthorName(e.target.value);
-                  setIsDirty(true);
-                }}
+              <button
+                type="button"
+                onClick={() => setAuthorDropdownOpen((prev) => !prev)}
+                aria-expanded={authorDropdownOpen}
                 style={{
                   width: '100%',
-                  padding: '0.6rem 0.85rem',
+                  padding: '0.5rem 0.75rem',
                   background: 'var(--bg-primary)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: '0.5rem',
                   color: '#FFF',
                   fontSize: '0.85rem',
-                  outline: 'none'
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.6rem',
+                  cursor: 'pointer',
+                  textAlign: 'left'
                 }}
-              />
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+                  {authorAvatar ? (
+                    <img
+                      src={authorAvatar}
+                      alt={authorName || 'Author'}
+                      style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                    />
+                  ) : (
+                    <span
+                      style={{
+                        width: '24px',
+                        height: '24px',
+                        borderRadius: '50%',
+                        background: 'rgba(250, 70, 22, 0.16)',
+                        color: '#FA4616',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}
+                    >
+                      {getMemberInitials(authorName || 'A')}
+                    </span>
+                  )}
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }}>
+                    {authorName || 'Select a contributor...'}
+                  </span>
+                </span>
+                <ChevronDown size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+              </button>
+
+              {authorDropdownOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 4px)',
+                    left: 0,
+                    right: 0,
+                    zIndex: 60,
+                    background: '#16181D',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: '0.65rem',
+                    boxShadow: '0 14px 32px rgba(0,0,0,0.65)',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div style={{ padding: '0.5rem', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <Search size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                    <input
+                      type="text"
+                      autoFocus
+                      placeholder="Search contributors..."
+                      value={authorSearch}
+                      onChange={(e) => setAuthorSearch(e.target.value)}
+                      style={{
+                        flex: 1,
+                        background: 'transparent',
+                        border: 'none',
+                        outline: 'none',
+                        color: '#FFF',
+                        fontSize: '0.8rem'
+                      }}
+                    />
+                  </div>
+                  <div style={{ maxHeight: '220px', overflowY: 'auto', padding: '0.35rem' }}>
+                    {filteredContributors.length === 0 ? (
+                      <div style={{ padding: '0.75rem', fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+                        No active contributors matched.
+                      </div>
+                    ) : (
+                      filteredContributors.map((member) => {
+                        const isSelected = selectedAuthorId === member.id || (!selectedAuthorId && authorName === member.name);
+                        return (
+                          <button
+                            key={member.id}
+                            type="button"
+                            onClick={() => handleSelectContributor(member)}
+                            style={{
+                              width: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '0.6rem',
+                              padding: '0.5rem 0.6rem',
+                              borderRadius: '0.45rem',
+                              border: 'none',
+                              background: isSelected ? 'rgba(250, 70, 22, 0.14)' : 'transparent',
+                              color: '#FFF',
+                              cursor: 'pointer',
+                              textAlign: 'left'
+                            }}
+                          >
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+                              {member.avatarUrl ? (
+                                <img
+                                  src={member.avatarUrl}
+                                  alt={member.name}
+                                  style={{ width: '26px', height: '26px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                                />
+                              ) : (
+                                <span
+                                  style={{
+                                    width: '26px',
+                                    height: '26px',
+                                    borderRadius: '50%',
+                                    background: 'rgba(250, 70, 22, 0.16)',
+                                    color: '#FA4616',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 700,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    flexShrink: 0
+                                  }}
+                                >
+                                  {getMemberInitials(member.name)}
+                                </span>
+                              )}
+                              <span style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#FFF', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {member.name}
+                                </div>
+                                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {member.roleTitle}
+                                </div>
+                              </span>
+                            </span>
+                            {isSelected && <Check size={14} style={{ color: '#FA4616', flexShrink: 0 }} />}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -1536,18 +1753,16 @@ export const ArticleEditorPage: React.FC<Props> = ({
               </label>
               <input
                 type="text"
+                readOnly
                 value={authorRole}
-                onChange={(e) => {
-                  setAuthorRole(e.target.value);
-                  setIsDirty(true);
-                }}
+                placeholder="Populated from selected contributor"
                 style={{
                   width: '100%',
                   padding: '0.6rem 0.85rem',
-                  background: 'var(--bg-primary)',
+                  background: 'rgba(255, 255, 255, 0.03)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: '0.5rem',
-                  color: '#FFF',
+                  color: 'var(--text-secondary)',
                   fontSize: '0.85rem',
                   outline: 'none'
                 }}
