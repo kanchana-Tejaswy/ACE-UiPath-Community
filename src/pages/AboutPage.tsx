@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { 
   Users, 
-  Award, 
   Linkedin, 
   Github, 
   Globe,
@@ -169,48 +168,6 @@ export const AboutPage: React.FC<Props> = ({ leadership, settings, onNavigate })
           <p style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
             {settings.aboutImpactParagraph2 || 'Students engineered bots that automate college result calculations, Koha LMS library fines, and medical prescription parsing, saving thousands of faculty hours.'}
           </p>
-        </div>
-      </div>
-
-      {/* UiPath Academic Alliance MoU Box */}
-      <div className="glass-panel" style={{
-        padding: '2.5rem',
-        background: 'var(--bg-secondary)',
-        border: '1px solid var(--border-subtle)',
-        marginBottom: '4.5rem'
-      }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '2rem' }}>
-          <div style={{ maxWidth: '680px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-              <Award size={18} style={{ color: 'var(--uipath-orange)' }} />
-              <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#FED7AA' }}>
-                {settings.aboutAccreditationBadge || 'OFFICIAL ACCREDITATION'}
-              </span>
-            </div>
-            <h3 style={{ fontSize: '1.65rem', marginBottom: '0.75rem' }}>
-              {settings.aboutAccreditationTitle || 'UiPath Academic Alliance Educator Partner'}
-            </h3>
-            <p style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-              {settings.aboutAccreditationDescription || 'ACE Engineering College is an official member of the global UiPath Academic Alliance. Our curriculum aligns directly with the official UiPath Certified Associate & Advanced RPA Developer blueprints.'}
-            </p>
-          </div>
-
-          <div>
-            <div style={{
-              background: 'var(--bg-secondary)',
-              padding: '1.25rem 1.75rem',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-subtle)',
-              textAlign: 'center'
-            }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                {settings.aboutAllianceIdLabel || 'ALLIANCE PARTNER ID'}
-              </div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '1rem', color: '#FA4616', marginTop: '0.25rem' }}>
-                {settings.uipathAllianceId}
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
