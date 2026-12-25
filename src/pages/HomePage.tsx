@@ -367,9 +367,9 @@ export const HomePage: React.FC<Props> = ({
 
               <button
                 onClick={() => onNavigate('activities')}
-                className="btn btn-outline btn-sm btn-tactile"
+                className="btn-section-cta"
               >
-                View Full Timeline <ArrowRight size={14} />
+                View Full Timeline <ArrowRight size={15} />
               </button>
             </div>
 
@@ -839,9 +839,9 @@ export const HomePage: React.FC<Props> = ({
 
             <button
               onClick={() => onNavigate('projects')}
-              className="btn btn-outline btn-sm btn-tactile"
+              className="btn-section-cta"
             >
-              Browse All Projects ({projects.length}) <ArrowRight size={14} />
+              Browse All Projects ({projects.length}) <ArrowRight size={15} />
             </button>
           </div>
 
@@ -947,9 +947,9 @@ export const HomePage: React.FC<Props> = ({
 
               <button
                 onClick={() => onNavigate('blogs')}
-                className="btn btn-outline btn-sm btn-tactile"
+                className="btn-section-cta"
               >
-                Read All Articles ({articles.length}) <ArrowRight size={14} />
+                Read All Articles ({articles.length}) <ArrowRight size={15} />
               </button>
             </div>
 
