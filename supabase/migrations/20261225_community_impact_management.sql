@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS public.training_sessions (
   created_by TEXT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+);    
 
 -- 2. Student Training Attendance & Completion Records
 CREATE TABLE IF NOT EXISTS public.training_attendance (
