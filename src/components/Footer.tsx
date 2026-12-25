@@ -9,6 +9,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import { SiteSettings } from '../types';
+import { FEATURE_FLAGS } from '../config/featureFlags';
 
 interface Props {
   settings: SiteSettings;
@@ -115,11 +116,13 @@ export const Footer: React.FC<Props> = ({ settings, onNavigate }) => {
                   Active Hackathons & Sprints
                 </button>
               </li>
-              <li>
-                <button onClick={() => onNavigate('projects')} className="footer-nav-link">
-                  Student Bot Vault & Packages
-                </button>
-              </li>
+              {FEATURE_FLAGS.STUDENT_PROJECTS && (
+                <li>
+                  <button onClick={() => onNavigate('projects')} className="footer-nav-link">
+                    Student Bot Vault & Packages
+                  </button>
+                </li>
+              )}
               <li>
                 <button onClick={() => onNavigate('about')} className="footer-nav-link">
                   Leadership & Chapter History

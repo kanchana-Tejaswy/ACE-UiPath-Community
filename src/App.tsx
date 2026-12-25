@@ -6,6 +6,7 @@ import { AnnouncementBar } from './components/AnnouncementBar';
 import { useAuth } from './lib/auth/AuthContext';
 import { normalizeRole, hasPermission } from './lib/security';
 import { UserRole } from './types';
+import { FEATURE_FLAGS } from './config/featureFlags';
 
 import { CommunityAssistant } from './components/CommunityAssistant';
 
@@ -61,7 +62,9 @@ export function App() {
         return { view: 'learn', detailId: cleanRaw(hash.replace(/^(learning-academy|learn)\//, '')) };
       }
       if (hash.startsWith('projects/')) {
-        return { view: 'projects', detailId: cleanRaw(hash.replace(/^projects\//, '')) };
+        return FEATURE_FLAGS.STUDENT_PROJECTS
+          ? { view: 'projects', detailId: cleanRaw(hash.replace(/^projects\//, '')) }
+          : { view: 'home', detailId: undefined };
       }
       if (hash.startsWith('challenges/')) {
         return { view: 'challenges', detailId: cleanRaw(hash.replace(/^challenges\//, '')) };
@@ -79,7 +82,11 @@ export function App() {
         return { view: 'core', detailId: cleanRaw(hash.replace(/^core\/draft\//, '')) };
       }
       if (['home', 'activities', 'learn', 'projects', 'challenges', 'resources', 'about', 'join', 'admin', 'core', 'blogs', 'article_editor'].includes(hash.toLowerCase())) {
-        return { view: hash.toLowerCase(), detailId: undefined };
+        const target = hash.toLowerCase();
+        if (target === 'projects' && !FEATURE_FLAGS.STUDENT_PROJECTS) {
+          return { view: 'home', detailId: undefined };
+        }
+        return { view: target, detailId: undefined };
       }
     }
 
@@ -92,7 +99,9 @@ export function App() {
         return { view: 'learn', detailId: cleanRaw(pathname.replace(/^(learning-academy|learn)\//, '')) };
       }
       if (pathname.startsWith('projects/')) {
-        return { view: 'projects', detailId: cleanRaw(pathname.replace(/^projects\//, '')) };
+        return FEATURE_FLAGS.STUDENT_PROJECTS
+          ? { view: 'projects', detailId: cleanRaw(pathname.replace(/^projects\//, '')) }
+          : { view: 'home', detailId: undefined };
       }
       if (pathname.startsWith('challenges/')) {
         return { view: 'challenges', detailId: cleanRaw(pathname.replace(/^challenges\//, '')) };
@@ -113,7 +122,11 @@ export function App() {
         return { view: 'learn', detailId: undefined };
       }
       if (['home', 'activities', 'learn', 'projects', 'challenges', 'resources', 'about', 'join', 'admin', 'core', 'blogs', 'article_editor'].includes(pathname.toLowerCase())) {
-        return { view: pathname.toLowerCase(), detailId: undefined };
+        const target = pathname.toLowerCase();
+        if (target === 'projects' && !FEATURE_FLAGS.STUDENT_PROJECTS) {
+          return { view: 'home', detailId: undefined };
+        }
+        return { view: target, detailId: undefined };
       }
     }
 
@@ -157,6 +170,14 @@ export function App() {
   }, []);
 
   const navigateTo = (view: string, detailId?: string) => {
+    if (view === 'projects' && !FEATURE_FLAGS.STUDENT_PROJECTS) {
+      setCurrentView('home');
+      setSelectedDetailId(undefined);
+      if (typeof window !== 'undefined' && window.location.hash !== '#home') {
+        window.history.pushState(null, '', '#home');
+      }
+      return;
+    }
     setCurrentView(view);
     setSelectedDetailId(detailId);
 
@@ -305,7 +326,7 @@ export function App() {
           />
         )}
 
-        {currentView === 'projects' && (
+        {currentView === 'projects' && FEATURE_FLAGS.STUDENT_PROJECTS && (
           <ProjectsPage
             projects={store.projects}
             selectedProjectSlug={selectedDetailId}

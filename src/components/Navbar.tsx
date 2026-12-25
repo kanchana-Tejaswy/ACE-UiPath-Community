@@ -14,6 +14,7 @@ import {
   Newspaper
 } from 'lucide-react';
 import { User } from '../types';
+import { FEATURE_FLAGS } from '../config/featureFlags';
 
 interface Props {
   currentView: string;
@@ -60,12 +61,14 @@ export const Navbar: React.FC<Props> = ({
       description: 'Workshops, hackathons & flagship tech sessions', 
       icon: Layers 
     },
-    { 
-      id: 'projects', 
-      label: 'Student Projects', 
-      description: 'Automated workflows & open-source bot showcase', 
-      icon: Sparkles 
-    },
+    ...(FEATURE_FLAGS.STUDENT_PROJECTS
+      ? [{ 
+          id: 'projects', 
+          label: 'Student Projects', 
+          description: 'Automated workflows & open-source bot showcase', 
+          icon: Sparkles 
+        }]
+      : []),
     { 
       id: 'challenges', 
       label: 'Hackathons & Sprints', 

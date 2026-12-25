@@ -22,6 +22,7 @@ import { Activity, LearningPath, ProjectShowcase, Challenge, SiteSettings, User,
 import { AchievementsGallery } from '../components/AchievementsGallery';
 import { fetchHomepageStatistics, HomepageStatisticItem } from '../lib/supabase/statisticsService';
 import { computeEventStatus, formatEventSchedule, getEventStatusBadgeStyle } from '../utils/eventLifecycle';
+import { FEATURE_FLAGS } from '../config/featureFlags';
 
 interface Props {
   activities: Activity[];
@@ -742,24 +743,26 @@ export const HomePage: React.FC<Props> = ({
               <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '1.25rem' }}>
                 Students develop working bots that automate campus tasks, university result extraction, and business invoice processing.
               </p>
-              <button
-                onClick={() => onNavigate('projects')}
-                className="btn-tactile"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.825rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  padding: 0,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem'
-                }}
-              >
-                View Student Projects <ChevronRight size={14} />
-              </button>
+              {FEATURE_FLAGS.STUDENT_PROJECTS && (
+                <button
+                  onClick={() => onNavigate('projects')}
+                  className="btn-tactile"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.825rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem'
+                  }}
+                >
+                  View Student Projects <ChevronRight size={14} />
+                </button>
+              )}
             </div>
 
             <div className="glass-card interactive-card" style={{ padding: '1.75rem', borderRadius: '14px' }}>
@@ -826,6 +829,7 @@ export const HomePage: React.FC<Props> = ({
       </section>
 
       {/* 5. STUDENT PROJECTS - Real Student Creations */}
+      {FEATURE_FLAGS.STUDENT_PROJECTS && (
       <section className="section-divider">
         <div className="container">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '2.5rem', flexWrap: 'wrap', gap: '1rem' }}>
@@ -921,6 +925,7 @@ export const HomePage: React.FC<Props> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* 5B. FEATURED TECHNICAL PUBLICATION */}
       {homepageArticle && (

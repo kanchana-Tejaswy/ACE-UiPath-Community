@@ -29,6 +29,7 @@ import { Activity, User } from '../types';
 import { hasPermission } from '../lib/security';
 import { EventEditorModal } from '../components/EventEditorModal';
 import { TechnicalMarkdownRenderer } from '../components/TechnicalMarkdownRenderer';
+import { FEATURE_FLAGS } from '../config/featureFlags';
 
 interface Props {
   slug: string;
@@ -121,13 +122,17 @@ export const ActivityDetailPage: React.FC<Props> = ({
 
   const youtubeEmbedUrl = getYouTubeEmbedUrl(activity.recordingUrl);
 
-  const knowledgeLinks = (activity.knowledgeGraphLinks && activity.knowledgeGraphLinks.length > 0)
+  const rawKnowledgeLinks = (activity.knowledgeGraphLinks && activity.knowledgeGraphLinks.length > 0)
     ? activity.knowledgeGraphLinks
     : [
         { id: 'kg_1', category: 'Learning Academy', title: 'Track 3: REFramework Architect', subtitle: 'State machines & queues', targetView: 'learn' },
         { id: 'kg_2', category: 'Student Automations', title: 'Grade Extractor Bot', subtitle: 'Saves 45 hrs/semester', targetView: 'projects' },
         { id: 'kg_3', category: 'Resources Vault', title: 'REFramework Production Starter', subtitle: 'Starter template ZIP', targetView: 'resources' }
       ];
+
+  const knowledgeLinks = FEATURE_FLAGS.STUDENT_PROJECTS
+    ? rawKnowledgeLinks
+    : rawKnowledgeLinks.filter((k) => k.targetView !== 'projects');
 
   return (
     <div style={{ paddingBottom: '6rem', position: 'relative' }}>

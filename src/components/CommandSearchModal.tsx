@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, X, Layers, GraduationCap, Sparkles, FileCode, Trophy, ArrowRight, Filter, Newspaper } from 'lucide-react';
 import { Activity, LearningPath, ProjectShowcase, CommunityResource, Challenge, Article } from '../types';
 import { searchContent, SearchResult } from '../lib/search/searchEngine';
+import { FEATURE_FLAGS } from '../config/featureFlags';
 
 interface Props {
   isOpen: boolean;
@@ -52,7 +53,7 @@ export const CommandSearchModal: React.FC<Props> = ({
     return searchContent(query, { contentType: activeFilter }, {
       activities,
       learningPaths,
-      projects,
+      projects: FEATURE_FLAGS.STUDENT_PROJECTS ? projects : [],
       challenges,
       resources,
       articles
