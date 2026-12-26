@@ -208,8 +208,10 @@ export interface DatabaseArticleRow {
   cover_image?: string;
   aspect_ratio?: string;
   category: string;
+  author_id?: string;
   author_name: string;
   author_role: string;
+  author_avatar?: string;
   status: string;
   scheduled_at?: string;
   published_at?: string;

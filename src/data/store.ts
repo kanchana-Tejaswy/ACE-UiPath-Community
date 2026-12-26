@@ -101,104 +101,36 @@ export function useCommunityStore() {
             localDatabase.saveSettings(mergedSettings);
           }
           if (remoteActivities !== null && Array.isArray(remoteActivities)) {
-            const localActivities = localDatabase.getActivities();
-            if (remoteActivities.length > 0) {
-              const remoteIds = new Set(remoteActivities.map((a) => a.id));
-              const remoteSlugs = new Set(remoteActivities.map((a) => (a.slug || '').toLowerCase()).filter(Boolean));
-              const uniqueLocal = localActivities.filter(
-                (la) => !remoteIds.has(la.id) && !(la.slug && remoteSlugs.has(la.slug.toLowerCase()))
-              );
-              const merged = [...remoteActivities, ...uniqueLocal];
-              setActivities(merged);
-              localDatabase.saveActivities(merged);
-            } else if (localActivities.length > 0) {
-              setActivities(localActivities);
-            }
+            setActivities(remoteActivities);
+            localDatabase.saveActivities(remoteActivities);
           }
           if (remoteProjects !== null && Array.isArray(remoteProjects)) {
-            const localProjects = localDatabase.getProjects();
-            if (remoteProjects.length > 0) {
-              const remoteIds = new Set(remoteProjects.map((p) => p.id));
-              const remoteSlugs = new Set(remoteProjects.map((p) => (p.slug || '').toLowerCase()).filter(Boolean));
-              const uniqueLocal = localProjects.filter(
-                (lp) => !remoteIds.has(lp.id) && !(lp.slug && remoteSlugs.has(lp.slug.toLowerCase()))
-              );
-              const merged = [...remoteProjects, ...uniqueLocal];
-              setProjects(merged);
-              localDatabase.saveProjects(merged);
-            } else if (localProjects.length > 0) {
-              setProjects(localProjects);
-            }
+            setProjects(remoteProjects);
+            localDatabase.saveProjects(remoteProjects);
           }
           if (remoteResources !== null && Array.isArray(remoteResources)) {
-            const localResources = localDatabase.getResources();
-            if (remoteResources.length > 0) {
-              const remoteIds = new Set(remoteResources.map((r) => r.id));
-              const uniqueLocal = localResources.filter((lr) => !remoteIds.has(lr.id));
-              const merged = [...remoteResources, ...uniqueLocal];
-              setResources(merged);
-              localDatabase.saveResources(merged);
-            } else if (localResources.length > 0) {
-              setResources(localResources);
-            }
+            setResources(remoteResources);
+            localDatabase.saveResources(remoteResources);
           }
           if (remoteLearningPaths !== null && Array.isArray(remoteLearningPaths)) {
-            const localPaths = localDatabase.getLearningPaths();
-            if (remoteLearningPaths.length > 0) {
-              const remoteIds = new Set(remoteLearningPaths.map((p) => p.id));
-              const uniqueLocal = localPaths.filter((lp) => !remoteIds.has(lp.id));
-              const merged = [...remoteLearningPaths, ...uniqueLocal];
-              setLearningPaths(merged);
-              localDatabase.saveLearningPaths(merged);
-            } else if (localPaths.length > 0) {
-              setLearningPaths(localPaths);
-            }
+            setLearningPaths(remoteLearningPaths);
+            localDatabase.saveLearningPaths(remoteLearningPaths);
           }
           if (remoteChallenges !== null && Array.isArray(remoteChallenges)) {
-            const localChallenges = localDatabase.getChallenges();
-            if (remoteChallenges.length > 0) {
-              const remoteIds = new Set(remoteChallenges.map((c) => c.id));
-              const uniqueLocal = localChallenges.filter((lc) => !remoteIds.has(lc.id));
-              const merged = [...remoteChallenges, ...uniqueLocal];
-              setChallenges(merged);
-              localDatabase.saveChallenges(merged);
-            } else if (localChallenges.length > 0) {
-              setChallenges(localChallenges);
-            }
+            setChallenges(remoteChallenges);
+            localDatabase.saveChallenges(remoteChallenges);
           }
           if (remoteLeadership !== null && Array.isArray(remoteLeadership)) {
-            if (remoteLeadership.length > 0) {
-              setLeadership(remoteLeadership);
-              localDatabase.saveLeadership(remoteLeadership);
-            } else {
-              const localLeadership = localDatabase.getLeadership();
-              if (localLeadership.length > 0) {
-                setLeadership(localLeadership);
-              }
-            }
+            setLeadership(remoteLeadership);
+            localDatabase.saveLeadership(remoteLeadership);
           }
           if (remoteDrafts !== null && Array.isArray(remoteDrafts)) {
-            const localDrafts = localDatabase.getActivityDrafts();
-            if (remoteDrafts.length > 0) {
-              const remoteIds = new Set(remoteDrafts.map((d) => d.id));
-              const uniqueLocal = localDrafts.filter((ld) => !remoteIds.has(ld.id));
-              const merged = [...remoteDrafts, ...uniqueLocal];
-              setActivityDrafts(merged);
-              localDatabase.saveActivityDrafts(merged);
-            } else if (localDrafts.length > 0) {
-              setActivityDrafts(localDrafts);
-            }
+            setActivityDrafts(remoteDrafts);
+            localDatabase.saveActivityDrafts(remoteDrafts);
           }
           if (remoteArticles !== null && Array.isArray(remoteArticles)) {
-            const localArticles = localDatabase.getArticles();
-            const remoteIds = new Set(remoteArticles.map((a) => a.id));
-            const remoteSlugs = new Set(remoteArticles.map((a) => (a.slug || '').toLowerCase()).filter(Boolean));
-            const uniqueLocal = localArticles.filter(
-              (la) => !remoteIds.has(la.id) && !(la.slug && remoteSlugs.has(la.slug.toLowerCase()))
-            );
-            const mergedArticles = [...remoteArticles, ...uniqueLocal];
-            setArticles(mergedArticles);
-            localDatabase.saveArticles(mergedArticles);
+            setArticles(remoteArticles);
+            localDatabase.saveArticles(remoteArticles);
           }
         }
       } catch (err) {
@@ -254,16 +186,23 @@ export function useCommunityStore() {
     const handleWindowFocus = () => {
       syncCloudBackend();
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncCloudBackend();
+      }
+    };
 
     window.addEventListener(DB_CHANGE_EVENT, handleUpdate);
     window.addEventListener('storage', handleUpdate);
     window.addEventListener('focus', handleWindowFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       isMounted = false;
       clearInterval(scheduledTimer);
       window.removeEventListener(DB_CHANGE_EVENT, handleUpdate);
       window.removeEventListener('storage', handleUpdate);
       window.removeEventListener('focus', handleWindowFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
@@ -348,8 +287,51 @@ export function useCommunityStore() {
     }
   };
 
+  const ensureCloudWriteSession = async (
+    requiredRole: 'ADMIN' | 'CORE_TEAM',
+    actionLabel: string
+  ): Promise<{ ok: boolean; actorName: string; error?: string }> => {
+    const isCloud = activeAdapter.isCloudConnected();
+    let actorName = currentUser?.name || 'System';
+
+    if (isCloud) {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.user) {
+        return {
+          ok: false,
+          actorName,
+          error: `Authentication Required: Please sign in with an authorized account to ${actionLabel}.`
+        };
+      }
+      const authUser = await authService.getCurrentUser();
+      if (!authUser || !hasPermission(authUser.role, requiredRole)) {
+        return {
+          ok: false,
+          actorName,
+          error: `Access Restricted: ${requiredRole === 'ADMIN' ? 'Administrator' : 'Core Team or Administrator'} role required to ${actionLabel}.`
+        };
+      }
+      actorName = authUser.name || actorName;
+    } else if (!currentUser || !hasPermission(currentUser.role, requiredRole)) {
+      return {
+        ok: false,
+        actorName,
+        error: `Access Restricted: ${requiredRole === 'ADMIN' ? 'Administrator' : 'Core Team or Administrator'} role required to ${actionLabel}.`
+      };
+    }
+
+    return { ok: true, actorName };
+  };
+
   const saveActivity = async (activity: Activity): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('CORE_TEAM', 'save activities');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.saveActivity(activity);
+      }
+
       const updated = activitiesRepository.save(activity);
       setActivities(updated);
       localDatabase.addAuditLog({
@@ -357,13 +339,9 @@ export function useCommunityStore() {
         entityType: 'ACTIVITY',
         entityId: activity.id,
         description: `Saved activity record "${activity.title}" (${activity.status})`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.saveActivity(activity);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -373,8 +351,15 @@ export function useCommunityStore() {
   };
 
   const deleteActivity = async (id: string): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('CORE_TEAM', 'delete activities');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
       const act = activities.find((a) => a.id === id);
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.deleteActivity(id);
+      }
+
       const updated = activitiesRepository.delete(id);
       setActivities(updated);
       localDatabase.addAuditLog({
@@ -382,13 +367,9 @@ export function useCommunityStore() {
         entityType: 'ACTIVITY',
         entityId: id,
         description: `Deleted activity record "${act?.title || id}"`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.deleteActivity(id);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -398,7 +379,14 @@ export function useCommunityStore() {
   };
 
   const saveProject = async (project: ProjectShowcase): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('CORE_TEAM', 'save projects');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.saveProject(project);
+      }
+
       const updated = projectsRepository.save(project);
       setProjects(updated);
       localDatabase.addAuditLog({
@@ -406,13 +394,9 @@ export function useCommunityStore() {
         entityType: 'PROJECT',
         entityId: project.id,
         description: `Saved project showcase "${project.title}" (${project.status})`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.saveProject(project);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -422,8 +406,15 @@ export function useCommunityStore() {
   };
 
   const deleteProject = async (id: string): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('ADMIN', 'delete projects');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
       const proj = projects.find((p) => p.id === id);
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.deleteProject(id);
+      }
+
       const updated = projectsRepository.delete(id);
       setProjects(updated);
       localDatabase.addAuditLog({
@@ -431,13 +422,9 @@ export function useCommunityStore() {
         entityType: 'PROJECT',
         entityId: id,
         description: `Deleted project showcase "${proj?.title || id}"`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.deleteProject(id);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -461,7 +448,14 @@ export function useCommunityStore() {
   };
 
   const saveResource = async (res: CommunityResource): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('ADMIN', 'save resources');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.saveResource(res);
+      }
+
       const updated = resourcesRepository.save(res);
       setResources(updated);
       localDatabase.addAuditLog({
@@ -469,13 +463,9 @@ export function useCommunityStore() {
         entityType: 'RESOURCE',
         entityId: res.id,
         description: `Saved resource vault asset "${res.title}"`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.saveResource(res);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -485,8 +475,15 @@ export function useCommunityStore() {
   };
 
   const deleteResource = async (id: string): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('ADMIN', 'delete resources');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
       const res = resources.find((r) => r.id === id);
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.deleteResource(id);
+      }
+
       const updated = resourcesRepository.delete(id);
       setResources(updated);
       localDatabase.addAuditLog({
@@ -494,13 +491,9 @@ export function useCommunityStore() {
         entityType: 'RESOURCE',
         entityId: id,
         description: `Deleted resource vault asset "${res?.title || id}"`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.deleteResource(id);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -510,13 +503,17 @@ export function useCommunityStore() {
   };
 
   const saveArticle = async (article: Article): Promise<{ success: boolean; error?: string }> => {
-    if (!hasPermission(currentUser.role, 'CORE_TEAM')) {
-      const msg = 'Access Restricted: Only Admin and Core Team members can create or edit articles.';
-      alert(msg);
-      return { success: false, error: msg };
+    const authCheck = await ensureCloudWriteSession('CORE_TEAM', 'save articles');
+    if (!authCheck.ok) {
+      alert(authCheck.error);
+      return { success: false, error: authCheck.error };
     }
 
     try {
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.saveArticle(article);
+      }
+
       const updated = articlesRepository.save(article);
       setArticles(updated);
 
@@ -531,13 +528,9 @@ export function useCommunityStore() {
         entityType: 'ARTICLE',
         entityId: article.id,
         description: `Saved article "${article.title}" (${article.status})`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.saveArticle(article);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -551,14 +544,18 @@ export function useCommunityStore() {
   };
 
   const deleteArticle = async (id: string): Promise<{ success: boolean; error?: string }> => {
-    if (!hasPermission(currentUser.role, 'CORE_TEAM')) {
-      const msg = 'Access Restricted: Only Admin and Core Team members can delete articles.';
-      alert(msg);
-      return { success: false, error: msg };
+    const authCheck = await ensureCloudWriteSession('CORE_TEAM', 'delete articles');
+    if (!authCheck.ok) {
+      alert(authCheck.error);
+      return { success: false, error: authCheck.error };
     }
 
     try {
       const target = articles.find((a) => a.id === id);
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.deleteArticle(id);
+      }
+
       const updated = articlesRepository.delete(id);
       setArticles(updated);
 
@@ -571,13 +568,9 @@ export function useCommunityStore() {
         entityType: 'ARTICLE',
         entityId: id,
         description: `Deleted article "${target?.title || id}"`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.deleteArticle(id);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -595,7 +588,14 @@ export function useCommunityStore() {
   };
 
   const saveChallenge = async (chal: Challenge): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('CORE_TEAM', 'save challenges');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.saveChallenge(chal);
+      }
+
       const currentChallenges = localDatabase.getChallenges();
       const existingIndex = currentChallenges.findIndex((c) => c.id === chal.id);
       let updated: Challenge[];
@@ -612,13 +612,9 @@ export function useCommunityStore() {
         entityType: 'CHALLENGE',
         entityId: chal.id,
         description: `Saved hackathon sprint "${chal.title}"`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.saveChallenge(chal);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -628,9 +624,16 @@ export function useCommunityStore() {
   };
 
   const deleteChallenge = async (id: string): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('ADMIN', 'delete challenges');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
       const currentChallenges = localDatabase.getChallenges();
       const chal = currentChallenges.find((c) => c.id === id);
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.deleteChallenge(id);
+      }
+
       const updated = currentChallenges.filter((c) => c.id !== id);
       setChallenges(updated);
       localDatabase.saveChallenges(updated);
@@ -639,13 +642,9 @@ export function useCommunityStore() {
         entityType: 'CHALLENGE',
         entityId: id,
         description: `Deleted hackathon challenge "${chal?.title || id}"`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.deleteChallenge(id);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -655,7 +654,14 @@ export function useCommunityStore() {
   };
 
   const updateSettings = async (newSettings: Partial<SiteSettings>): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('ADMIN', 'update site settings');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.updateSettings(newSettings);
+      }
+
       const updated = settingsRepository.update(newSettings);
       setSettings(updated);
       localDatabase.addAuditLog({
@@ -663,13 +669,9 @@ export function useCommunityStore() {
         entityType: 'SETTINGS',
         entityId: 'global_settings',
         description: `Updated global site settings & hero tagline`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
-
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.updateSettings(newSettings);
-      }
 
       return { success: true };
     } catch (err: any) {
@@ -1158,7 +1160,14 @@ export function useCommunityStore() {
   };
 
   const saveLearningPath = async (path: LearningPath): Promise<{ success: boolean; error?: string }> => {
+    const authCheck = await ensureCloudWriteSession('ADMIN', 'save learning paths');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
+
     try {
+      if (activeAdapter.isCloudConnected()) {
+        await activeAdapter.saveLearningPath(path);
+      }
+
       const all = learningRepository.getAll();
       const idx = all.findIndex((p) => p.id === path.id);
       let updated: LearningPath[];
@@ -1171,16 +1180,12 @@ export function useCommunityStore() {
       setLearningPaths(updated);
       localDatabase.saveLearningPaths(updated);
 
-      if (activeAdapter.isCloudConnected()) {
-        await activeAdapter.saveLearningPath(path);
-      }
-
       localDatabase.addAuditLog({
         action: 'ADMIN_SAVED_LEARNING_PATH',
         entityType: 'LEARNING_PATH',
         entityId: path.id,
         description: `Saved learning path "${path.title}"`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
       return { success: true };
@@ -1191,21 +1196,24 @@ export function useCommunityStore() {
   };
 
   const deleteLearningPath = async (id: string): Promise<{ success: boolean; error?: string }> => {
-    try {
-      const updated = learningRepository.delete(id);
-      setLearningPaths(updated);
-      localDatabase.saveLearningPaths(updated);
+    const authCheck = await ensureCloudWriteSession('ADMIN', 'delete learning paths');
+    if (!authCheck.ok) return { success: false, error: authCheck.error };
 
+    try {
       if (activeAdapter.isCloudConnected()) {
         await activeAdapter.deleteLearningPath(id);
       }
+
+      const updated = learningRepository.delete(id);
+      setLearningPaths(updated);
+      localDatabase.saveLearningPaths(updated);
 
       localDatabase.addAuditLog({
         action: 'ADMIN_DELETED_LEARNING_PATH',
         entityType: 'LEARNING_PATH',
         entityId: id,
         description: `Deleted learning path ID "${id}"`,
-        performedBy: currentUser.name
+        performedBy: authCheck.actorName
       });
       notifyDbChange();
       return { success: true };

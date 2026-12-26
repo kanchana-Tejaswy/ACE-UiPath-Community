@@ -14,11 +14,12 @@ import {
   Star,
   Edit3
 } from 'lucide-react';
-import { Article, ArticleCategory, User, ARTICLE_CATEGORIES } from '../types';
+import { Article, ArticleCategory, LeadershipMember, User, ARTICLE_CATEGORIES } from '../types';
 import { hasPermission } from '../lib/security';
 
 interface Props {
   articles: Article[];
+  contributors?: LeadershipMember[];
   currentUser?: User | null;
   onNavigate: (view: string, detailId?: string) => void;
 }
@@ -27,7 +28,20 @@ const CATEGORIES = ARTICLE_CATEGORIES;
 
 type SortOption = 'latest' | 'oldest' | 'popular';
 
-export const BlogsPage: React.FC<Props> = ({ articles, currentUser, onNavigate }) => {
+export const BlogsPage: React.FC<Props> = ({ articles, contributors = [], currentUser, onNavigate }) => {
+  const resolveAuthorAvatar = (art: Article): string | undefined => {
+    if (art.authorAvatar) return art.authorAvatar;
+    if (art.authorId) {
+      const byId = contributors.find((c) => c.id === art.authorId);
+      if (byId?.avatarUrl) return byId.avatarUrl;
+    }
+    const normName = (art.authorName || '').trim().toLowerCase();
+    if (normName) {
+      const byName = contributors.find((c) => c.name.trim().toLowerCase() === normName);
+      if (byName?.avatarUrl) return byName.avatarUrl;
+    }
+    return undefined;
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [sortBy, setSortBy] = useState<SortOption>('latest');
@@ -230,9 +244,9 @@ export const BlogsPage: React.FC<Props> = ({ articles, currentUser, onNavigate }
                 >
                   <Star size={11} style={{ fill: '#FFF' }} /> FEATURED PUBLICATION
                 </span>
-                <span 
-                  style={{ 
-                    fontSize: '0.72rem', 
+                <span
+                  style={{
+                    fontSize: '0.72rem',
                     fontWeight: 600,
                     padding: '0.25rem 0.65rem',
                     borderRadius: '999px',
@@ -313,9 +327,9 @@ export const BlogsPage: React.FC<Props> = ({ articles, currentUser, onNavigate }
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  {featuredArticle.authorAvatar ? (
+                  {resolveAuthorAvatar(featuredArticle) ? (
                     <img
-                      src={featuredArticle.authorAvatar}
+                      src={resolveAuthorAvatar(featuredArticle)}
                       alt={featuredArticle.authorName}
                       style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }}
                     />
@@ -635,9 +649,9 @@ export const BlogsPage: React.FC<Props> = ({ articles, currentUser, onNavigate }
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      {art.authorAvatar ? (
+                      {resolveAuthorAvatar(art) ? (
                         <img
-                          src={art.authorAvatar}
+                          src={resolveAuthorAvatar(art)}
                           alt={art.authorName}
                           style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover' }}
                         />

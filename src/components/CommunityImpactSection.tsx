@@ -827,7 +827,7 @@ export const CommunityImpactSection: React.FC<Props> = ({
         })}
       </div>
 
-      {/* Homepage Features & Impact Cards Manager (Add / Remove) */}
+      {/* Homepage Statistics Subsection */}
       <div
         style={{
           background: 'var(--bg-primary)',
@@ -836,17 +836,17 @@ export const CommunityImpactSection: React.FC<Props> = ({
           padding: '1.1rem 1.25rem',
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.9rem'
+          gap: '0.95rem'
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', fontWeight: 700, color: '#FFF' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.98rem', fontWeight: 700, color: '#FFF' }}>
               <SlidersHorizontal size={16} style={{ color: 'var(--uipath-orange)' }} />
-              Homepage Impact Features (Add / Remove)
+              Homepage Statistics
             </div>
             <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.2rem 0 0' }}>
-              Show, hide, or add custom impact statistic cards displayed on the public homepage.
+              Configure static counts (Students Trained, UiPath Certifications), view dynamic totals (Automations Built, Hours Automated, UiPath Blogs Published), and show, hide, or add homepage cards.
             </p>
           </div>
           <button
@@ -855,8 +855,83 @@ export const CommunityImpactSection: React.FC<Props> = ({
             className="btn btn-primary btn-sm"
             disabled={savingFeatureConfig}
           >
-            <Plus size={14} /> {showAddMetricForm ? 'Cancel' : 'Add Feature'}
+            <Plus size={14} /> {showAddMetricForm ? 'Cancel' : 'Add Statistic'}
           </button>
+        </div>
+
+        {/* Static Editable Homepage Statistics */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: '0.85rem'
+          }}
+        >
+          <form
+            onSubmit={handleSaveStaticStudents}
+            style={{
+              background: 'rgba(255, 255, 255, 0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.75rem 0.9rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.65rem',
+              flexWrap: 'wrap'
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#FFF' }}>Students Trained (Static)</div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Stored in site_settings</div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <input
+                type="number"
+                min={0}
+                className="input"
+                value={manualStudentsInput}
+                onChange={(e) => setManualStudentsInput(e.target.value)}
+                style={{ width: '96px', padding: '0.35rem 0.55rem', fontSize: '0.85rem' }}
+              />
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingStaticStudents}>
+                <Save size={13} /> {savingStaticStudents ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </form>
+
+          <form
+            onSubmit={handleSaveStaticCerts}
+            style={{
+              background: 'rgba(255, 255, 255, 0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.75rem 0.9rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.65rem',
+              flexWrap: 'wrap'
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#FFF' }}>UiPath Certifications (Static)</div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Stored in site_settings</div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <input
+                type="number"
+                min={0}
+                className="input"
+                value={manualCertsInput}
+                onChange={(e) => setManualCertsInput(e.target.value)}
+                style={{ width: '96px', padding: '0.35rem 0.55rem', fontSize: '0.85rem' }}
+              />
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingStaticCerts}>
+                <Save size={13} /> {savingStaticCerts ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </form>
         </div>
 
         {/* Built-in Metric Toggles */}

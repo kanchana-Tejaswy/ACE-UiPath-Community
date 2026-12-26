@@ -493,6 +493,7 @@ export function App() {
         {currentView === 'blogs' && (
           <BlogsPage
             articles={store.articles}
+            contributors={store.leadership}
             currentUser={activeUser}
             onNavigate={navigateTo}
           />
@@ -502,6 +503,7 @@ export function App() {
           <BlogDetailPage
             slugOrId={selectedDetailId}
             articles={store.articles}
+            contributors={store.leadership}
             currentUser={activeUser}
             onNavigate={navigateTo}
             onIncrementViews={store.incrementArticleViews}

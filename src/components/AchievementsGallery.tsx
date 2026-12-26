@@ -1,13 +1,43 @@
-import React, { useState, useEffect } from 'react';
-import { Award, Building2, Users, Maximize2, X } from 'lucide-react';
-import { ACHIEVEMENTS_RECOGNITIONS, AchievementItem } from '../data/achievementsData';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Award, Building2, Users, Maximize2, X, Calendar } from 'lucide-react';
+import {
+  CommunityAchievement,
+  fetchAchievementsFromSupabase,
+  getSeedAchievements
+} from '../lib/supabase/achievementsService';
 
 interface Props {
   compact?: boolean;
 }
 
 export const AchievementsGallery: React.FC<Props> = ({ compact = false }) => {
-  const [selectedItem, setSelectedItem] = useState<AchievementItem | null>(null);
+  const [items, setItems] = useState<CommunityAchievement[]>(() => getSeedAchievements());
+  const [selectedItem, setSelectedItem] = useState<CommunityAchievement | null>(null);
+
+  const loadPublishedAchievements = useCallback(async () => {
+    const res = await fetchAchievementsFromSupabase(false);
+    if (!res.schemaMissing) {
+      setItems(res.items);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPublishedAchievements();
+    const handleRefresh = () => loadPublishedAchievements();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadPublishedAchievements();
+      }
+    };
+    window.addEventListener('ace_uipath_db_update', handleRefresh);
+    window.addEventListener('focus', handleRefresh);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('ace_uipath_db_update', handleRefresh);
+      window.removeEventListener('focus', handleRefresh);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [loadPublishedAchievements]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -39,8 +69,8 @@ export const AchievementsGallery: React.FC<Props> = ({ compact = false }) => {
 
       {/* Responsive Cards Grid */}
       <div className="grid-responsive-3" style={{ alignItems: 'stretch' }}>
-        {ACHIEVEMENTS_RECOGNITIONS.map((item) => {
-          const isCommunity = item.scope === 'Community Contribution';
+        {items.map((item) => {
+          const isCommunity = item.category === 'Community Contribution';
           return (
             <article
               key={item.id}
@@ -73,7 +103,7 @@ export const AchievementsGallery: React.FC<Props> = ({ compact = false }) => {
                 }}
               >
                 <img
-                  src={item.croppedImageUrl}
+                  src={item.imageUrl}
                   alt={item.title}
                   loading="lazy"
                   style={{
@@ -133,8 +163,13 @@ export const AchievementsGallery: React.FC<Props> = ({ compact = false }) => {
                       style={{ fontSize: '0.7rem' }}
                     >
                       {isCommunity ? <Users size={11} /> : <Building2 size={11} />}
-                      {item.scope}
+                      {item.category}
                     </span>
+                    {item.achievementDate && (
+                      <span className="badge badge-neutral" style={{ fontSize: '0.7rem' }}>
+                        <Calendar size={11} /> {item.achievementDate}
+                      </span>
+                    )}
                   </div>
 
                   <h3
@@ -213,10 +248,10 @@ export const AchievementsGallery: React.FC<Props> = ({ compact = false }) => {
             >
               <div>
                 <span
-                  className={`badge ${selectedItem.scope === 'Community Contribution' ? 'badge-orange' : 'badge-neutral'}`}
+                  className={`badge ${selectedItem.category === 'Community Contribution' ? 'badge-orange' : 'badge-neutral'}`}
                   style={{ marginBottom: '0.45rem' }}
                 >
-                  {selectedItem.scope}
+                  {selectedItem.category}
                 </span>
                 <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#FFFFFF', margin: 0 }}>
                   {selectedItem.title}
@@ -249,7 +284,7 @@ export const AchievementsGallery: React.FC<Props> = ({ compact = false }) => {
               }}
             >
               <img
-                src={selectedItem.croppedImageUrl}
+                src={selectedItem.imageUrl}
                 alt={selectedItem.title}
                 style={{
                   maxWidth: '100%',

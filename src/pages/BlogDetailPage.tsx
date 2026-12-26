@@ -16,7 +16,7 @@ import {
   RotateCw,
   Loader2
 } from 'lucide-react';
-import { Article, User } from '../types';
+import { Article, LeadershipMember, User } from '../types';
 import { normalizeBannerAspectRatio, getBannerContainerStyle, getBannerImageStyle } from '../utils/bannerRatio';
 import { TechnicalMarkdownRenderer } from '../components/TechnicalMarkdownRenderer';
 import { hasPermission } from '../lib/security';
@@ -27,6 +27,7 @@ import { fetchSingleArticleFromSupabase } from '../lib/supabase/services';
 interface Props {
   slugOrId: string;
   articles: Article[];
+  contributors?: LeadershipMember[];
   currentUser?: User | null;
   onNavigate: (view: string, detailId?: string) => void;
   onIncrementViews?: (articleId: string) => void;
@@ -35,6 +36,7 @@ interface Props {
 export const BlogDetailPage: React.FC<Props> = ({
   slugOrId,
   articles,
+  contributors = [],
   currentUser,
   onNavigate,
   onIncrementViews
@@ -171,7 +173,7 @@ export const BlogDetailPage: React.FC<Props> = ({
     if (!article) return [];
     return articles
       .filter((a) => a.id !== article.id && (
-        String(a.status || 'PUBLISHED').toUpperCase() === 'PUBLISHED' || 
+        String(a.status || 'PUBLISHED').toUpperCase() === 'PUBLISHED' ||
         (String(a.status || '').toUpperCase() === 'SCHEDULED' && a.scheduledAt && new Date(a.scheduledAt).getTime() <= Date.now())
       ))
       .sort((a, b) => {
@@ -457,30 +459,36 @@ export const BlogDetailPage: React.FC<Props> = ({
         >
           {/* Author */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            {article.authorAvatar ? (
-              <img
-                src={article.authorAvatar}
-                alt={article.authorName}
-                style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '50%',
-                  background: 'rgba(250, 70, 22, 0.15)',
-                  color: '#FA4616',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: '1.1rem'
-                }}
-              >
-                {article.authorName.charAt(0)}
-              </div>
-            )}
+            {(() => {
+              const avatarUrl =
+                article.authorAvatar ||
+                (article.authorId ? contributors.find((c) => c.id === article.authorId)?.avatarUrl : undefined) ||
+                contributors.find((c) => c.name.trim().toLowerCase() === (article.authorName || '').trim().toLowerCase())?.avatarUrl;
+              return avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={article.authorName}
+                  style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    background: 'rgba(250, 70, 22, 0.15)',
+                    color: '#FA4616',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 700,
+                    fontSize: '1.1rem'
+                  }}
+                >
+                  {article.authorName.charAt(0)}
+                </div>
+              );
+            })()}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <span style={{ fontSize: '0.98rem', fontWeight: 600, color: '#FFF' }}>
@@ -591,30 +599,36 @@ export const BlogDetailPage: React.FC<Props> = ({
             flexWrap: 'wrap'
           }}
         >
-          {article.authorAvatar ? (
-            <img
-              src={article.authorAvatar}
-              alt={article.authorName}
-              style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover' }}
-            />
-          ) : (
-            <div
-              style={{
-                width: '60px',
-                height: '60px',
-                borderRadius: '50%',
-                background: 'rgba(250, 70, 22, 0.15)',
-                color: '#FA4616',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: '1.4rem'
-              }}
-            >
-              {article.authorName.charAt(0)}
-            </div>
-          )}
+          {(() => {
+            const bioAvatarUrl =
+              article.authorAvatar ||
+              (article.authorId ? contributors.find((c) => c.id === article.authorId)?.avatarUrl : undefined) ||
+              contributors.find((c) => c.name.trim().toLowerCase() === (article.authorName || '').trim().toLowerCase())?.avatarUrl;
+            return bioAvatarUrl ? (
+              <img
+                src={bioAvatarUrl}
+                alt={article.authorName}
+                style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover' }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: '60px',
+                  height: '60px',
+                  borderRadius: '50%',
+                  background: 'rgba(250, 70, 22, 0.15)',
+                  color: '#FA4616',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  fontSize: '1.4rem'
+                }}
+              >
+                {article.authorName.charAt(0)}
+              </div>
+            );
+          })()}
 
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>

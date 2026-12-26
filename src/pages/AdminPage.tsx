@@ -84,6 +84,7 @@ import { uploadMemberAvatarImage } from '../lib/supabase/services';
 import { UserManagementSection } from '../components/UserManagementSection';
 import { AdminAnalyticsSection } from '../components/AdminAnalyticsSection';
 import { CommunityImpactSection } from '../components/CommunityImpactSection';
+import { AchievementsManagementSection } from '../components/AchievementsManagementSection';
 import { EventEditorModal } from '../components/EventEditorModal';
 import { ProjectEditorModal } from '../components/ProjectEditorModal';
 import { ChallengeEditorModal } from '../components/ChallengeEditorModal';
@@ -159,8 +160,6 @@ export const AdminPage: React.FC<Props> = ({
   onDeleteLeadership,
   onSaveLearningPath,
   onDeleteLearningPath,
-  onSaveStatistic,
-  onDeleteStatistic,
   onSaveAnnouncement,
   onDeleteAnnouncement,
   onSaveTimelineMilestone,
@@ -179,7 +178,7 @@ export const AdminPage: React.FC<Props> = ({
   articles = []
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'homepage' | 'about' | 'impact' | 'statistics' | 'events' | 'projects' | 'learning' | 'blogs' | 'hackathons' | 'resources' | 'timeline' | 'team' | 'announcements' | 'review_queue' | 'users' | 'analytics' | 'backup'
+    'homepage' | 'about' | 'impact' | 'achievements' | 'events' | 'projects' | 'learning' | 'blogs' | 'hackathons' | 'resources' | 'timeline' | 'team' | 'announcements' | 'review_queue' | 'users' | 'analytics' | 'backup'
   >('homepage');
 
   const [articleFilter, setArticleFilter] = useState<'ALL' | 'PUBLISHED' | 'SCHEDULED' | 'DRAFT'>('ALL');
@@ -396,64 +395,7 @@ export const AdminPage: React.FC<Props> = ({
     setAboutLeadershipSubtitle('The dedicated students, faculty advisors, and alumni mentors who steer the ACE UiPath Community.');
   };
 
-  // 2. STATISTICS STATE & MODAL
-  const currentStatistics = settings.statistics || [
-    { id: 'stat_1', title: 'Students Trained', value: '950+', description: 'Workshops across branches', visible: true, order: 1 },
-    { id: 'stat_2', title: 'Automations Built', value: '140+', description: 'Real bots deployed for campus needs', visible: true, order: 2 },
-    { id: 'stat_3', title: 'UiPath Certifications', value: '95+', description: 'Certified Associate developers', visible: true, order: 3 },
-    { id: 'stat_4', title: 'Hours Automated', value: '3,800+', description: 'Saved in academic tasks', visible: true, order: 4 }
-  ];
-
-  const [editingStat, setEditingStat] = useState<CommunityStatistic | null>(null);
-  const [isStatModalOpen, setIsStatModalOpen] = useState(false);
-
-  const handleOpenStatModal = (stat?: CommunityStatistic) => {
-    if (stat) {
-      setEditingStat(stat);
-    } else {
-      setEditingStat({
-        id: `stat_${Date.now()}`,
-        title: '',
-        value: '',
-        description: '',
-        visible: true,
-        order: currentStatistics.length + 1
-      });
-    }
-    setIsStatModalOpen(true);
-  };
-
-  const handleSaveStatSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingStat || !editingStat.title || !editingStat.value) return;
-    if (onSaveStatistic) {
-      onSaveStatistic(editingStat);
-    } else {
-      const idx = currentStatistics.findIndex((s) => s.id === editingStat.id);
-      let updated: CommunityStatistic[];
-      if (idx >= 0) {
-        updated = [...currentStatistics];
-        updated[idx] = editingStat;
-      } else {
-        updated = [...currentStatistics, editingStat];
-      }
-      onUpdateSettings({ statistics: updated });
-    }
-    setIsStatModalOpen(false);
-    showToast(`Statistic "${editingStat.title}" updated.`);
-  };
-
-  const handleDeleteStat = (id: string) => {
-    if (onDeleteStatistic) {
-      onDeleteStatistic(id);
-    } else {
-      const updated = currentStatistics.filter((s) => s.id !== id);
-      onUpdateSettings({ statistics: updated });
-    }
-    showToast('Statistic removed.');
-  };
-
-  // 3. EVENTS / ACTIVITIES STATE & MODAL
+  // 2. EVENTS / ACTIVITIES STATE & MODAL
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
 
@@ -1007,7 +949,7 @@ export const AdminPage: React.FC<Props> = ({
             { id: 'homepage', label: 'Homepage Content', icon: LayoutDashboard },
             { id: 'about', label: 'About & Story Page', icon: Sparkles },
             { id: 'impact', label: 'Community Impact', icon: Award },
-            { id: 'statistics', label: `Statistics (${currentStatistics.length})`, icon: BarChart3 },
+            { id: 'achievements', label: 'Achievements', icon: Trophy },
             { id: 'events', label: `Events & Meetups (${activities.length})`, icon: Calendar },
             { id: 'projects', label: `Student Projects (${projects.length})`, icon: Trophy },
             { id: 'learning', label: `Learning Tracks (${learningPaths.length})`, icon: BookOpen },
@@ -1791,74 +1733,9 @@ export const AdminPage: React.FC<Props> = ({
             />
           )}
 
-          {/* TAB 2: COMMUNITY STATISTICS CMS */}
-          {activeTab === 'statistics' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '1rem' }}>
-                <div>
-                  <h2 style={{ fontSize: '1.4rem', fontWeight: 700 }}>Community Statistics</h2>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Edit public counters. Do not hardcode numbers—modify real community values here.
-                  </p>
-                </div>
-                <button
-                  onClick={() => handleOpenStatModal()}
-                  className="btn btn-primary btn-sm"
-                >
-                  <Plus size={14} /> Add Statistic
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {currentStatistics.map((stat) => (
-                  <div
-                    key={stat.id}
-                    style={{
-                      background: 'var(--bg-primary)',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: '1.25rem',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center'
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                        <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--uipath-orange)' }}>
-                          {stat.value}
-                        </span>
-                        <strong style={{ fontSize: '1.1rem', color: 'var(--text-primary)' }}>
-                          {stat.title}
-                        </strong>
-                        {stat.visible === false && (
-                          <span className="badge badge-slate" style={{ fontSize: '0.65rem' }}>Hidden</span>
-                        )}
-                      </div>
-                      <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                        {stat.description}
-                      </p>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <button
-                        onClick={() => handleOpenStatModal(stat)}
-                        className="btn btn-secondary btn-sm"
-                      >
-                        <Edit3 size={14} /> Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteStat(stat.id)}
-                        className="btn btn-secondary btn-sm"
-                        style={{ color: '#EF4444' }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          {/* TAB 2B: ACHIEVEMENTS & RECOGNITIONS */}
+          {activeTab === 'achievements' && (
+            <AchievementsManagementSection showToast={showToast} />
           )}
 
           {/* TAB 3: EVENTS & ACTIVITIES CMS */}
@@ -3333,62 +3210,6 @@ export const AdminPage: React.FC<Props> = ({
 
         </div>
       </div>
-
-      {/* MODAL: EDIT STATISTIC */}
-      {isStatModalOpen && editingStat && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 110, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ width: '100%', maxWidth: '480px', background: 'var(--bg-secondary)', border: '1px solid var(--border-medium)', borderRadius: 'var(--radius-md)', padding: '2rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ fontSize: '1.2rem', color: '#FFF' }}>{editingStat.id.startsWith('stat_') ? 'Edit Statistic' : 'Add Statistic'}</h3>
-              <button onClick={() => setIsStatModalOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={18} /></button>
-            </div>
-            <form onSubmit={handleSaveStatSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>TITLE (e.g. Students Trained)</label>
-                <input
-                  type="text"
-                  required
-                  value={editingStat.title}
-                  onChange={(e) => setEditingStat({ ...editingStat, title: e.target.value })}
-                  style={{ width: '100%', padding: '0.65rem', background: 'var(--bg-primary)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFF', marginTop: '0.25rem' }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>VALUE (e.g. 950+)</label>
-                <input
-                  type="text"
-                  required
-                  value={editingStat.value}
-                  onChange={(e) => setEditingStat({ ...editingStat, value: e.target.value })}
-                  style={{ width: '100%', padding: '0.65rem', background: 'var(--bg-primary)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFF', marginTop: '0.25rem' }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>DESCRIPTION / SUBTEXT</label>
-                <input
-                  type="text"
-                  value={editingStat.description}
-                  onChange={(e) => setEditingStat({ ...editingStat, description: e.target.value })}
-                  style={{ width: '100%', padding: '0.65rem', background: 'var(--bg-primary)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', color: '#FFF', marginTop: '0.25rem' }}
-                />
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem' }}>
-                <input
-                  type="checkbox"
-                  id="statVisible"
-                  checked={editingStat.visible !== false}
-                  onChange={(e) => setEditingStat({ ...editingStat, visible: e.target.checked })}
-                />
-                <label htmlFor="statVisible" style={{ fontSize: '0.85rem', color: 'var(--text-primary)' }}>Visible on Homepage</label>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
-                <button type="button" onClick={() => setIsStatModalOpen(false)} className="btn btn-secondary btn-sm">Cancel</button>
-                <button type="submit" className="btn btn-primary btn-sm">Save Statistic</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* MODAL: EDIT / CREATE EVENT (Upgraded CMS Modal) */}
       <EventEditorModal

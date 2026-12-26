@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS public.training_sessions (
   evidence_url TEXT NULL,
   notes TEXT NULL,
   created_by TEXT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), 
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
