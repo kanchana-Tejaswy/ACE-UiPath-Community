@@ -23,6 +23,8 @@ import {
   Newspaper
 } from 'lucide-react';
 import { Activity, ProjectShowcase, User, ActivityDraft, DraftStatus } from '../types';
+import { AchievementsManagementSection } from '../components/AchievementsManagementSection';
+import { hasPermission } from '../lib/security';
 
 interface Props {
   activities: Activity[];
@@ -55,6 +57,13 @@ export const CoreTeamPage: React.FC<Props> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [editingDraft, setEditingDraft] = useState<ActivityDraft | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [showAchievementsPanel, setShowAchievementsPanel] = useState(false);
+  const [coreToast, setCoreToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setCoreToast(msg);
+    setTimeout(() => setCoreToast(null), 3000);
+  };
 
   // Autosave status indicator
   const [autosaveStatus, setAutosaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
@@ -198,6 +207,12 @@ export const CoreTeamPage: React.FC<Props> = ({
 
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
             <button
+              onClick={() => setShowAchievementsPanel((v) => !v)}
+              className="btn btn-secondary"
+            >
+              {showAchievementsPanel ? 'Hide Achievements' : 'Manage Achievements'}
+            </button>
+            <button
               onClick={() => onNavigate('article_editor', 'new')}
               className="btn btn-secondary"
               style={{ gap: '0.4rem', borderColor: 'rgba(250, 70, 22, 0.4)', color: '#FA4616' }}
@@ -210,6 +225,31 @@ export const CoreTeamPage: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      {coreToast && (
+        <div
+          style={{
+            marginBottom: '1.25rem',
+            padding: '0.75rem 1rem',
+            borderRadius: 'var(--radius-md)',
+            background: 'rgba(250, 70, 22, 0.12)',
+            border: '1px solid rgba(250, 70, 22, 0.35)',
+            color: '#FFF',
+            fontSize: '0.88rem'
+          }}
+        >
+          {coreToast}
+        </div>
+      )}
+
+      {showAchievementsPanel && (
+        <div className="glass-panel" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
+          <AchievementsManagementSection
+            showToast={showToast}
+            canDelete={hasPermission(currentUser.role, 'ADMIN')}
+          />
+        </div>
+      )}
 
       {/* Metrics Dashboard Header */}
       <div style={{

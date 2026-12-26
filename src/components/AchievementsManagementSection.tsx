@@ -27,9 +27,10 @@ import {
 
 interface Props {
   showToast: (msg: string) => void;
+  canDelete?: boolean;
 }
 
-export const AchievementsManagementSection: React.FC<Props> = ({ showToast }) => {
+export const AchievementsManagementSection: React.FC<Props> = ({ showToast, canDelete = true }) => {
   const [items, setItems] = useState<CommunityAchievement[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -118,20 +119,23 @@ export const AchievementsManagementSection: React.FC<Props> = ({ showToast }) =>
     setSaving(true);
     try {
       const id = editingItem?.id || `ach_${Date.now()}`;
-      const res = await saveAchievementToSupabase({
-        id,
-        title: title.trim(),
-        awardingOrganization: awardingOrganization.trim(),
-        category,
-        recipientLabel: recipientLabel.trim() || 'ACE Engineering College',
-        description: description.trim(),
-        imageUrl: imageUrl.trim(),
-        originalImageUrl: editingItem?.originalImageUrl || imageUrl.trim(),
-        achievementDate: achievementDate.trim() || undefined,
-        displayOrder: Number.isFinite(displayOrder) ? displayOrder : items.length + 1,
-        isPublished,
-        createdAt: editingItem?.createdAt
-      });
+      const res = await saveAchievementToSupabase(
+        {
+          id,
+          title: title.trim(),
+          awardingOrganization: awardingOrganization.trim(),
+          category,
+          recipientLabel: recipientLabel.trim() || 'ACE Engineering College',
+          description: description.trim(),
+          imageUrl: imageUrl.trim(),
+          originalImageUrl: editingItem?.originalImageUrl || imageUrl.trim(),
+          achievementDate: achievementDate.trim() || undefined,
+          displayOrder: Number.isFinite(displayOrder) ? displayOrder : items.length + 1,
+          isPublished,
+          createdAt: editingItem?.createdAt
+        },
+        editingItem?.imageUrl
+      );
 
       if (!res.success) {
         showToast(res.error || 'Failed to save achievement.');
@@ -168,7 +172,7 @@ export const AchievementsManagementSection: React.FC<Props> = ({ showToast }) =>
     if (!window.confirm(`Delete achievement "${item.title}"?`)) return;
     setSaving(true);
     try {
-      const res = await deleteAchievementFromSupabase(item.id);
+      const res = await deleteAchievementFromSupabase(item.id, item.imageUrl);
       if (!res.success) {
         showToast(res.error || 'Failed to delete achievement.');
         return;
@@ -359,16 +363,18 @@ export const AchievementsManagementSection: React.FC<Props> = ({ showToast }) =>
               >
                 <Edit3 size={14} /> Edit
               </button>
-              <button
-                type="button"
-                onClick={() => handleDelete(item)}
-                disabled={saving || schemaMissing}
-                className="btn btn-secondary btn-sm"
-                style={{ color: '#EF4444' }}
-                title="Delete"
-              >
-                <Trash2 size={14} />
-              </button>
+              {canDelete && (
+                <button
+                  type="button"
+                  onClick={() => handleDelete(item)}
+                  disabled={saving || schemaMissing}
+                  className="btn btn-secondary btn-sm"
+                  style={{ color: '#EF4444' }}
+                  title="Delete"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
             </div>
           </div>
         ))}
@@ -528,6 +534,17 @@ export const AchievementsManagementSection: React.FC<Props> = ({ showToast }) =>
                       disabled={uploadingImage}
                     />
                   </label>
+                  {imageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setImageUrl('')}
+                      className="btn btn-secondary btn-sm"
+                      style={{ color: '#EF4444' }}
+                      disabled={uploadingImage}
+                    >
+                      <X size={14} /> Remove Image
+                    </button>
+                  )}
                 </div>
                 {imageUrl && (
                   <div style={{ marginTop: '0.5rem', background: '#09090B', padding: '0.5rem', borderRadius: '6px', border: '1px solid var(--border-subtle)', textAlign: 'center' }}>

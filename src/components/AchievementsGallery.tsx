@@ -12,12 +12,23 @@ interface Props {
 
 export const AchievementsGallery: React.FC<Props> = ({ compact = false }) => {
   const [items, setItems] = useState<CommunityAchievement[]>(() => getSeedAchievements());
+  const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<CommunityAchievement | null>(null);
 
   const loadPublishedAchievements = useCallback(async () => {
-    const res = await fetchAchievementsFromSupabase(false);
-    if (!res.schemaMissing) {
-      setItems(res.items);
+    try {
+      const res = await fetchAchievementsFromSupabase(false);
+      if (res.error && !res.schemaMissing) {
+        setLoadError(res.error);
+      } else {
+        setLoadError(null);
+      }
+      if (!res.schemaMissing && !res.error) {
+        setItems(res.items);
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -67,7 +78,20 @@ export const AchievementsGallery: React.FC<Props> = ({ compact = false }) => {
         </p>
       </div>
 
-      {/* Responsive Cards Grid */}
+      {/* Loading / Error / Empty / Cards Grid */}
+      {loading && items.length === 0 ? (
+        <div className="glass-card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+          Loading achievements &amp; recognitions...
+        </div>
+      ) : loadError && items.length === 0 ? (
+        <div className="glass-card" style={{ padding: '2rem', textAlign: 'center', color: '#FCA5A5' }}>
+          Unable to load achievements right now. Please try refreshing the page.
+        </div>
+      ) : items.length === 0 ? (
+        <div className="glass-card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+          No published achievements to display yet.
+        </div>
+      ) : (
       <div className="grid-responsive-3" style={{ alignItems: 'stretch' }}>
         {items.map((item) => {
           const isCommunity = item.category === 'Community Contribution';
@@ -222,6 +246,7 @@ export const AchievementsGallery: React.FC<Props> = ({ compact = false }) => {
           );
         })}
       </div>
+      )}
 
       {/* Lightbox Modal */}
       {selectedItem && (

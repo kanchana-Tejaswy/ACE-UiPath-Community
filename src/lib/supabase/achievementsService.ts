@@ -2,6 +2,7 @@ import { supabase, isSupabaseConfigured } from './client';
 import { authService } from '../auth/authService';
 import { hasPermission } from '../security';
 import { ACHIEVEMENTS_RECOGNITIONS } from '../../data/achievementsData';
+import { saveAuditLogToSupabase } from './services';
 
 export type AchievementCategory =
   | 'Institutional Achievement'
@@ -86,19 +87,49 @@ export function getSeedAchievements(): CommunityAchievement[] {
   }));
 }
 
-async function verifyAdminWriteSession(): Promise<{ ok: boolean; error?: string }> {
+async function verifyPrivilegedWriteSession(
+  requiredRole: 'CORE_TEAM' | 'ADMIN'
+): Promise<{ ok: boolean; actorName: string; error?: string }> {
   if (!isSupabaseConfigured()) {
-    return { ok: false, error: 'Supabase is not configured.' };
+    return { ok: false, actorName: 'System', error: 'Supabase is not configured.' };
   }
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError || !session?.user) {
-    return { ok: false, error: 'Authentication required: Please sign in as an Administrator.' };
+    return { ok: false, actorName: 'System', error: 'Authentication required: Please sign in with an authorized account.' };
   }
   const authUser = await authService.getCurrentUser();
-  if (!authUser || !hasPermission(authUser.role, 'ADMIN')) {
-    return { ok: false, error: 'Access Restricted: Only Administrators can manage achievements.' };
+  if (!authUser || !hasPermission(authUser.role, requiredRole)) {
+    return {
+      ok: false,
+      actorName: 'System',
+      error:
+        requiredRole === 'ADMIN'
+          ? 'Access Restricted: Only Administrators can perform this action.'
+          : 'Access Restricted: Core Team or Administrator role required.'
+    };
   }
-  return { ok: true };
+  return { ok: true, actorName: authUser.name || authUser.email || 'Admin' };
+}
+
+function extractOwnedUploadPath(imageUrl?: string | null): string | null {
+  if (!imageUrl) return null;
+  const marker = '/storage/v1/object/public/leadership-media/';
+  const idx = imageUrl.indexOf(marker);
+  if (idx === -1) return null;
+  const path = imageUrl.slice(idx + marker.length).split('?')[0];
+  // Only delete files uploaded via Achievements Management; never remove original/cropped seed photos
+  if (!path.startsWith('achievements/uploads/')) return null;
+  return path;
+}
+
+async function removeUploadedAchievementImageIfOwned(imageUrl?: string | null): Promise<void> {
+  const path = extractOwnedUploadPath(imageUrl);
+  if (!path) return;
+  try {
+    await supabase.storage.from('leadership-media').remove([path]);
+  } catch (err) {
+    console.warn('Non-blocking achievement image cleanup notice:', err);
+  }
 }
 
 export async function fetchAchievementsFromSupabase(
@@ -147,9 +178,10 @@ export async function fetchAchievementsFromSupabase(
 }
 
 export async function saveAchievementToSupabase(
-  item: Omit<CommunityAchievement, 'createdAt' | 'updatedAt'> & { createdAt?: string }
+  item: Omit<CommunityAchievement, 'createdAt' | 'updatedAt'> & { createdAt?: string },
+  previousImageUrl?: string
 ): Promise<{ success: boolean; error?: string }> {
-  const authCheck = await verifyAdminWriteSession();
+  const authCheck = await verifyPrivilegedWriteSession('CORE_TEAM');
   if (!authCheck.ok) return { success: false, error: authCheck.error };
 
   try {
@@ -174,6 +206,18 @@ export async function saveAchievementToSupabase(
       return { success: false, error: error.message || 'Failed to save achievement.' };
     }
 
+    if (previousImageUrl && previousImageUrl !== item.imageUrl.trim()) {
+      await removeUploadedAchievementImageIfOwned(previousImageUrl);
+    }
+
+    saveAuditLogToSupabase({
+      action: 'ADMIN_SAVED_ACHIEVEMENT',
+      entityType: 'ACHIEVEMENT',
+      entityId: item.id,
+      description: `Saved achievement "${item.title.trim()}" (${item.isPublished ? 'Published' : 'Draft'})`,
+      performedBy: authCheck.actorName
+    }).catch(() => {});
+
     notifyAchievementsChange();
     return { success: true };
   } catch (err: any) {
@@ -182,9 +226,10 @@ export async function saveAchievementToSupabase(
 }
 
 export async function deleteAchievementFromSupabase(
-  id: string
+  id: string,
+  imageUrlToCleanup?: string
 ): Promise<{ success: boolean; error?: string }> {
-  const authCheck = await verifyAdminWriteSession();
+  const authCheck = await verifyPrivilegedWriteSession('ADMIN');
   if (!authCheck.ok) return { success: false, error: authCheck.error };
 
   try {
@@ -192,6 +237,17 @@ export async function deleteAchievementFromSupabase(
     if (error) {
       return { success: false, error: error.message || 'Failed to delete achievement.' };
     }
+
+    await removeUploadedAchievementImageIfOwned(imageUrlToCleanup);
+
+    saveAuditLogToSupabase({
+      action: 'ADMIN_DELETED_ACHIEVEMENT',
+      entityType: 'ACHIEVEMENT',
+      entityId: id,
+      description: `Deleted achievement "${id}"`,
+      performedBy: authCheck.actorName
+    }).catch(() => {});
+
     notifyAchievementsChange();
     return { success: true };
   } catch (err: any) {
@@ -202,7 +258,7 @@ export async function deleteAchievementFromSupabase(
 export async function reorderAchievementsInSupabase(
   orderedItems: CommunityAchievement[]
 ): Promise<{ success: boolean; error?: string }> {
-  const authCheck = await verifyAdminWriteSession();
+  const authCheck = await verifyPrivilegedWriteSession('CORE_TEAM');
   if (!authCheck.ok) return { success: false, error: authCheck.error };
 
   try {
@@ -218,6 +274,15 @@ export async function reorderAchievementsInSupabase(
     if (firstErr) {
       return { success: false, error: firstErr.message || 'Failed to reorder achievements.' };
     }
+
+    saveAuditLogToSupabase({
+      action: 'ADMIN_REORDERED_ACHIEVEMENTS',
+      entityType: 'ACHIEVEMENT',
+      entityId: 'community_achievements',
+      description: `Reordered ${orderedItems.length} achievements`,
+      performedBy: authCheck.actorName
+    }).catch(() => {});
+
     notifyAchievementsChange();
     return { success: true };
   } catch (err: any) {
@@ -236,7 +301,7 @@ export async function uploadAchievementImage(
     return { url: null, error: 'Image size must be 10 MB or smaller.' };
   }
 
-  const authCheck = await verifyAdminWriteSession();
+  const authCheck = await verifyPrivilegedWriteSession('CORE_TEAM');
   if (!authCheck.ok) return { url: null, error: authCheck.error };
 
   try {

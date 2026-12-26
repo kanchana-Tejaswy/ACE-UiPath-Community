@@ -122,32 +122,28 @@ CREATE POLICY "Public read published community_achievements"
   FOR SELECT
   USING (
     is_published = TRUE
-    OR EXISTS (
-      SELECT 1 FROM public.users u
-      WHERE u.id = auth.uid()
-        AND UPPER(u.role) = 'ADMIN'
-        AND COALESCE(u.status, 'ACTIVE') = 'ACTIVE'
-    )
+    OR public.is_core_or_admin()
   );
 
 DROP POLICY IF EXISTS "Admin manage community_achievements" ON public.community_achievements;
-CREATE POLICY "Admin manage community_achievements"
+DROP POLICY IF EXISTS "Core and Admin insert community_achievements" ON public.community_achievements;
+CREATE POLICY "Core and Admin insert community_achievements"
   ON public.community_achievements
-  FOR ALL
+  FOR INSERT
   TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.users u
-      WHERE u.id = auth.uid()
-        AND UPPER(u.role) = 'ADMIN'
-        AND COALESCE(u.status, 'ACTIVE') = 'ACTIVE'
-    )
-  )
-  WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.users u
-      WHERE u.id = auth.uid()
-        AND UPPER(u.role) = 'ADMIN'
-        AND COALESCE(u.status, 'ACTIVE') = 'ACTIVE'
-    )
-  );
+  WITH CHECK (public.is_core_or_admin());
+
+DROP POLICY IF EXISTS "Core and Admin update community_achievements" ON public.community_achievements;
+CREATE POLICY "Core and Admin update community_achievements"
+  ON public.community_achievements
+  FOR UPDATE
+  TO authenticated
+  USING (public.is_core_or_admin())
+  WITH CHECK (public.is_core_or_admin());
+
+DROP POLICY IF EXISTS "Admin delete community_achievements" ON public.community_achievements;
+CREATE POLICY "Admin delete community_achievements"
+  ON public.community_achievements
+  FOR DELETE
+  TO authenticated
+  USING (public.is_admin());
